@@ -1,0 +1,97 @@
+# EemiBlockSumo 2.0 - Block Sumo (regles facon Hylex), map « L'Augure »
+# Tout le monde contre tout le monde au-dessus du vide. Laine infinie + cisailles (seule la laine posee se casse).
+# Tomber = -1 vie (le dernier qui t'a pousse dans les 10 s a le kill). Dernier en vie gagne,
+# OU rester gold-win-seconds secondes sur le bloc d'or central sans etre touche.
+
+world: blocksumo
+min-players: 2
+max-players: 16
+# Parties en meme temps (une arene par partie, dans le meme monde) - pris au redemarrage
+max-instances: 3
+# Ecart entre deux arenes (blocs, en x) - pris au redemarrage
+arena-spacing: 300
+# Decompte (secondes) une fois le minimum atteint
+countdown: 20
+
+# Vies au depart, et maximum (bonus et series compris)
+lives: 5
+max-lives: 7
+# +1 vie toutes les N eliminations sans tomber (0 = jamais)
+streak-life: 3
+# Victoire « roi de l'or » : N secondes d'affilee sur le bloc d'or sans etre touche (0 = coupe)
+gold-win-seconds: 20
+# Secondes d'invincibilite (aucun recul subi) au depart et a chaque reapparition
+start-protection: 3
+respawn-protection: 3
+# Reapparition : N blocs au-dessus d'une colonne pleine, loin des adversaires
+respawn-height: 8
+# Le dernier qui t'a frappe dans ce delai (s) a le kill si tu tombes
+kill-credit: 10
+
+# Construction : jusqu'a build-radius blocs du centre (suit la zone qui retrecit), et build-height au-dessus du sol
+build-radius: 23
+build-height: 10
+# La laine posee disparait au bout de N secondes (0 = jamais)...
+wool-decay: 45
+# ... et tres vite au-dela de wool-far-radius blocs du centre
+wool-far-radius: 16
+wool-far-decay: 5
+# Niveau de Recul du baton de depart
+stick-knockback: 1
+# Ecrit dans la console, une fois par joueur et par raison, les poses refusees ou faites par le repli [pose]
+debug-place: true
+
+# Duree max de la partie (s) : ensuite celui qui a le plus de vies gagne (egalite possible)
+game-time: 600
+# Pas de recompense de victoire si la partie a dure moins de N s, ou si elle n'a ete gagnee que sur abandons
+reward-min-seconds: 60
+
+# Evenements aleatoires pour accelerer la fin : premier apres first s, puis un toutes les interval s (annonce warn s avant)
+events:
+  first: 150
+  interval: 70
+  warn: 5
+  # Rayons successifs de la zone qui retrecit (tout ce qui est au-dela tombe, map comprise)
+  shrink-steps: [16, 10, 6]
+  weights:
+    lave: 1
+    retrecit: 1
+lava:
+  # La lave part de 4 blocs sous le sol et monte d'un bloc toutes les step-seconds s jusqu'a max-height au-dessus du sol
+  step-seconds: 3
+  max-height: 2
+  # Puis reste hold s avant de disparaitre
+  hold: 20
+
+bonus:
+  # Premier bonus apres N s, puis un toutes les interval s (sur le bloc d'or ; s'il est pris, ailleurs sur la map)
+  first: 15
+  interval: 15
+  # Bonus au sol en meme temps au maximum
+  max: 2
+  strong-stick-seconds: 12
+  strong-stick-knockback: 3
+  fireballs: 2
+  fireball-power: 1.4
+  tnt-amount: 2
+  # Meche de la TNT posee (ticks) et force de son recul
+  tnt-fuse: 30
+  tnt-power: 1.6
+  snowballs: 4
+  snowball-power: 0.9
+  jump-seconds: 10
+  jump-level: 2
+  # Probabilite relative de chaque bonus (0 = jamais)
+  weights:
+    baton: 3
+    feu: 3
+    perle: 3
+    tnt: 2
+    neige: 2
+    saut: 2
+    vie: 1
+
+# Mondes depuis lesquels on peut rejoindre (vide = partout)
+join-from: [lobby]
+lobby-command: lobby
+eemicore-id: blocksumo

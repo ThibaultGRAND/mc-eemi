@@ -1,0 +1,17 @@
+name: EemiBlockSumo
+version: ${project.version}
+main: fr.eemicraft.blocksumo.EemiBlockSumo
+api-version: '1.21'
+softdepend: [EemiCore]
+description: 'Block Sumo (regles Hylex) - 5 vies, laine infinie, bloc d or central, lave et zone qui retrecit'
+
+commands:
+  blocksumo:
+    description: 'Block Sumo'
+    usage: '/blocksumo [join|leave|spectate]'
+    aliases: [bsumo]
+
+permissions:
+  eemiblocksumo.admin:
+    description: '/blocksumo parties|start|stop|build|reload'
+    default: op
