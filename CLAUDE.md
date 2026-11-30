@@ -1287,7 +1287,7 @@ Communs : choix de Thibault (29/10) d'après les TNT Games d'Hypixel, modèle Pi
 
 ## EemiAntiTnt (machines volantes à TNT sur les îles)
 
-- **État** : 1.0.0 compilée le 27/11 (`a_deposer/EemiAntiTnt-1.0.0.jar`), PAS installée, rien testé en jeu. Demande d'Esteban après la destruction de l'île de Thomasuuu. Relue par un agent indépendant (18 points, les graves corrigés) ; restent à vérifier en jeu : tableaux 2×2/4×4 recréés au bon endroit, passagers (cheval monté, bateau) pas en double.
+- **État** : 1.0.0 installée le 30/11 (redémarrage 11:36 sans erreur, `a_deposer_installes/`, « Branche sur BentoBox (limites getMin/MaxProtected) » au démarrage) ; rien testé en jeu. Demande d'Esteban après la destruction de l'île de Thomasuuu. Relue par un agent indépendant (18 points, les graves corrigés) ; restent à vérifier en jeu : tableaux 2×2/4×4 recréés au bon endroit, passagers (cheval monté, bateau) pas en double.
 - **Fonctionnement** :
   - Source `EemiAntiTnt/` (BentoBox par réflexion, `Iles.java`, comme EemiIles). Mondes `mondes` : oneblock_world, bskyblock_world. Inactif tant que BentoBox n'est pas branché (rien n'est retiré).
   - Détection : un piston dont les blocs déplacés contiennent un piston/piston collant/observeur ET de la TNT (machine volante qui transporte de la TNT), ou une TNT allumée sans joueur à moins de 8 blocs d'une machine à slime/miel en mouvement (duplicateur embarqué). La machine est FIGÉE (pistons annulés dans `rayon-gel` 10), titre « Machine à TNT ! / Démonte-la : 10 s » aux membres de l'île, alerte aux admins (`eemiantitnt.admin`), compteur `recidives.yml`.
