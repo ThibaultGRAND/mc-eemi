@@ -1,6 +1,7 @@
 package fr.eemicraft.casino;
 
 import io.papermc.paper.entity.TeleportFlag;
+import io.papermc.paper.event.player.AsyncChatEvent;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import net.kyori.adventure.title.Title;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
@@ -21,6 +23,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
+import org.bukkit.block.Block;
 import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.Entity;
@@ -29,7 +32,11 @@ import org.bukkit.entity.Horse;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TextDisplay;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.FireworkMeta;
 import org.bukkit.inventory.meta.LeatherArmorMeta;
@@ -67,7 +74,17 @@ final class Hippodrome {
         Type type = Type.GAGNANT;
         final List<Integer> picks = new ArrayList<>();
         Gui gui;
+        /** Montant libre tape dans le chat (0 = barre des mises). */
+        long custom;
     }
+
+    /** Joueurs qui doivent taper un montant libre dans le chat, et jusqu'a quand. */
+    private final Map<UUID, Long> askingAmount = new java.util.concurrent.ConcurrentHashMap<>();
+    private boolean listening;
+    /** Passage secret : ouvert jusqu'a doorCloseAt (ms), refermé seulement quand personne n'est dedans. */
+    private boolean doorOpen;
+    private long doorCloseAt;
+    private final Set<UUID> foundDoor = new HashSet<>();
 
     static final double RM = (HippoBuilder.RI + HippoBuilder.RO) / 2.0;
     static final double P = 4 * HippoBuilder.XS + 2 * Math.PI * RM;
@@ -131,6 +148,10 @@ final class Hippodrome {
     void load() {
         ecurie.load();
         readConfig();
+        if (!listening) {
+            listening = true;
+            Bukkit.getPluginManager().registerEvents(new AmountInput(), pl);
+        }
     }
 
     void readConfig() {
@@ -165,8 +186,22 @@ final class Hippodrome {
         return Math.max(20, pl.getConfig().getInt("chevaux.paris-secondes", 75));
     }
 
+    /** Plafond du gain net par pari (0 = sans plafond, par defaut depuis la 1.6.1 : mises sans limite). */
     long gainMax() {
-        return pl.cfgLong("chevaux.gain-max", 500000);
+        return pl.cfgLong("chevaux.gain-max", 0);
+    }
+
+    long payout(long stake, double cote) {
+        long gross = (long) Math.floor(stake * cote + 1e-9);
+        long gm = gainMax();
+        return gm > 0 ? Math.min(gross, stake + gm) : gross;
+    }
+
+    /** Mise du joueur pour le type choisi : montant libre s'il en a tape un, sinon la barre des mises. */
+    long stake(Player p, Session s) {
+        long max = pl.maxBet(game(s.type));
+        long v = s.custom > 0 ? s.custom : pl.currentBet(p, game(s.type));
+        return max > 0 ? Math.min(v, max) : v;
     }
 
     static String game(Type t) {
@@ -262,6 +297,10 @@ final class Hippodrome {
             pl.text(gx + 0.5, y + 3.75, 47.6, "&e&lGUICHET\n&7Paris sur les chevaux", 0.55f, Display.Billboard.FIXED).setRotation(180, 0);
         }
         pl.station(pl.interactionAt(0.5, y + 1, 47.3, 9.2f, 3.6f), new EemiCasino.Station(EemiCasino.Kind.HIPPO, -1));
+        // passage secret : seule la colonne du milieu des deux bibliotheques reagit
+        doorOpen = false;
+        pl.station(pl.interactionAt(HippoBuilder.SECRET_X + 0.5, y + 1, HippoBuilder.SECRET_Z1 + 0.5, 1.02f, 2.02f), new EemiCasino.Station(EemiCasino.Kind.HIPPO, -2));
+        pl.station(pl.interactionAt(HippoBuilder.SECRET_X + 0.5, y + 1, HippoBuilder.SECRET_Z2 + 0.5, 1.02f, 2.02f), new EemiCasino.Station(EemiCasino.Kind.HIPPO, -3));
         if (!field.isEmpty()) {
             spawnHorses();
             if (phase == Phase.PARIS || phase == Phase.OFF) {
@@ -454,6 +493,9 @@ final class Hippodrome {
     void tick() {
         if (pl.world == null) {
             return;
+        }
+        if (doorOpen && System.currentTimeMillis() >= doorCloseAt) {
+            closeDoor(true);
         }
         if (!enabled()) {
             if (phase != Phase.OFF || !bets.isEmpty()) {
@@ -939,8 +981,7 @@ final class Hippodrome {
             if (!wins(b, o)) {
                 continue;
             }
-            long gross = (long) Math.floor(b.stake() * b.cote() + 1e-9);
-            gross = Math.min(gross, b.stake() + gainMax());
+            long gross = payout(b.stake(), b.cote());
             tot[1] += gross;
             for (int h : b.horses()) {
                 field.get(h).rapporte += gross / b.horses().length;
@@ -1010,7 +1051,7 @@ final class Hippodrome {
             U.msg(p, "&cChoisis " + s.type.picks + " cheva" + (s.type.picks > 1 ? "ux" : "l") + " pour un " + s.type.label.toLowerCase() + ".");
             return;
         }
-        long stake = Math.min(pl.currentBet(p, game(s.type)), pl.maxBet(game(s.type)));
+        long stake = stake(p, s);
         double cote = cote(s);
         if (cote <= 0) {
             U.msg(p, "&cCe pari n'est pas proposé (cheval trop favori).");
@@ -1023,19 +1064,20 @@ final class Hippodrome {
             }
         }
         long cap = perRaceCap(s.type);
-        if (already + stake > cap) {
+        if (cap > 0 && already + stake > cap) {
             U.msg(p, "&cMise maximale sur cette course pour ce type de pari : " + U.fmt(cap) + " jetons (déjà misé : " + U.fmt(already) + ").");
             return;
         }
         if (!pl.take(p, stake)) {
             U.msg(p, "&cIl te faut " + U.fmt(stake) + " jetons. Passe à la caisse !");
+            s.custom = 0;
             return;
         }
         int[] h = s.picks.stream().mapToInt(Integer::intValue).toArray();
         Bet b = new Bet(p.getUniqueId(), p.getName(), s.type, h, stake, cote);
         bets.add(b);
         U.msg(p, "&a&l✔ &7Pari pris : " + s.type.color + s.type.label + " " + picks(b) + " &7- mise &e" + U.fmt(stake) + " &7- cote &f" + cote(cote)
-                + " &8(gain possible " + U.fmt(Math.min((long) Math.floor(stake * cote), stake + gainMax())) + ")");
+                + " &8(gain possible " + U.fmt(payout(stake, cote)) + ")");
         p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.7f, 1.3f);
         s.picks.clear();
         pl.markDirty();
@@ -1043,7 +1085,30 @@ final class Hippodrome {
 
     /** Total misable par joueur, par course et par famille de pari (gagnant + place, couple, tierce). */
     long perRaceCap(Type t) {
-        return pl.maxBet(game(t)) * Math.max(1, pl.getConfig().getInt("chevaux.paris-max-par-course", 3));
+        long max = pl.maxBet(game(t));
+        return max <= 0 ? 0 : max * Math.max(1, pl.getConfig().getInt("chevaux.paris-max-par-course", 3));
+    }
+
+    /** Plus petite et plus grande cote proposee pour un type de pari (multiplicateurs affiches dans le menu). */
+    double[] coteRange(Type t) {
+        CourseModel.Odds o = odds;
+        if (o == null) {
+            return null;
+        }
+        java.util.Collection<Double> vals = switch (t) {
+            case GAGNANT -> java.util.Arrays.stream(o.win).boxed().toList();
+            case PLACE -> java.util.Arrays.stream(o.place).boxed().toList();
+            case COUPLE -> o.couple.values();
+            case TIERCE -> o.tierce.values();
+        };
+        double lo = Double.MAX_VALUE, hi = 0;
+        for (double v : vals) {
+            if (v > 0) {
+                lo = Math.min(lo, v);
+                hi = Math.max(hi, v);
+            }
+        }
+        return hi <= 0 ? null : new double[]{lo, hi};
     }
 
     double cote(Session s) {
@@ -1141,9 +1206,17 @@ final class Hippodrome {
                 case COUPLE -> List.of("&7Tes 2 chevaux finissent &f1er et 2e&7,", "&7dans n'importe quel ordre.");
                 case TIERCE -> List.of("&7Tes 3 chevaux finissent &f1er, 2e, 3e", "&7dans l'ordre choisi. Gros rapports !");
             });
-            lore.add("&8Mise max : " + U.fmt(pl.maxBet(game(ty))));
+            double[] range = coteRange(ty);
+            String mult = range == null ? "" : " &fx" + cote(range[0]) + " &7à &fx" + cote(range[1]);
+            lore.add("");
+            lore.add(range == null ? "&7Multiplicateurs : &8calcul..." : "&7Ta mise multipliée par" + mult);
+            if (sel && cote(s) > 0) {
+                lore.add("&7Ta sélection : &a&lx" + cote(cote(s)));
+            }
+            long mx = pl.maxBet(game(ty));
+            lore.add("&8Mise : " + (mx > 0 ? "jusqu'à " + U.fmt(mx) : "sans limite"));
             lore.add(sel ? "&a▶ Pari choisi" : "&7Clic pour choisir");
-            g.set(TYPE_SLOTS[t], Icons.icon(U.item(sel ? Material.LIME_CONCRETE : Material.WHITE_CONCRETE, ty.color + "&l" + ty.label.toUpperCase(), lore, sel),
+            g.set(TYPE_SLOTS[t], Icons.icon(U.item(sel ? Material.LIME_CONCRETE : Material.WHITE_CONCRETE, ty.color + "&l" + ty.label.toUpperCase() + mult, lore, sel),
                     "ch_" + ty.name().toLowerCase()), c -> {
                 if (s.type != ty) {
                     s.type = ty;
@@ -1166,13 +1239,13 @@ final class Hippodrome {
             sel.add("&8" + (s.type == Type.TIERCE ? (i + 1) + "e : " : "") + "choisis un cheval");
         }
         double c = cote(s);
-        long stake = Math.min(pl.currentBet(p, game(s.type)), pl.maxBet(game(s.type)));
+        long stake = stake(p, s);
         if (c > 0) {
             sel.add("");
-            sel.add("&7Cote : &f" + cote(c));
-            sel.add("&7Mise : &e" + U.fmt(stake) + " &7-> gain &a" + U.fmt(Math.min((long) Math.floor(stake * c), stake + gainMax())));
+            sel.add("&7Multiplicateur : &a&lx" + cote(c));
+            sel.add("&7Mise : &e" + U.fmt(stake) + " &7-> gain &a" + U.fmt(payout(stake, c)));
         }
-        g.set(31, Icons.icon(U.item(Material.NAME_TAG, s.type.color + "&l" + s.type.label + " &7- ta sélection", sel, c > 0), "etiquette"), null);
+        g.set(31, Icons.icon(U.item(Material.NAME_TAG, s.type.color + "&l" + s.type.label + (c > 0 ? " &a&lx" + cote(c) : " &7- ta sélection"), sel, c > 0), "etiquette"), null);
         g.set(29, U.item(Material.SPONGE, "&7Effacer la sélection", List.of(), false), click -> {
             s.picks.clear();
             render(p, s);
@@ -1184,8 +1257,13 @@ final class Hippodrome {
             res.add("&8n°" + r[0] + (r.length > 1 ? " &7(" + r[1] + ")" : "") + " &f" + (r.length > 2 ? r[2].replace(",", "&8, &f") : ""));
         }
         g.set(33, U.item(Material.BOOK, "&eRésultats", res, false), null);
-        pl.betBar(g, p, game(s.type), BET_SLOTS, () -> render(p, s));
-        g.set(45, U.item(Material.SUNFLOWER, "&6Tes jetons : &e" + U.fmt(pl.data(p).chips), List.of(), false), null);
+        pl.betBar(g, p, game(s.type), BET_SLOTS, () -> {
+            s.custom = 0;
+            render(p, s);
+        });
+        g.set(45, U.item(Material.SUNFLOWER, "&6Tes jetons : &e" + U.fmt(pl.data(p).chips),
+                List.of(s.custom > 0 ? "&7Montant libre : &e" + U.fmt(s.custom) : "&7Mise de la barre : &e" + U.fmt(stake), "",
+                        "&e&lClic : miser le montant de ton choix", "&7(25000, 2k, 1,5m, tout...)"), s.custom > 0), click -> askAmount(p));
         g.set(47, U.item(Material.ARROW, "&eMenu du casino", List.of(), false), click -> pl.openMain(p));
         boolean ok = open && c > 0 && pl.data(p).chips >= stake;
         g.set(49, Icons.icon(U.item(ok ? Material.EMERALD_BLOCK : Material.GRAY_DYE, ok ? "&a&lPARIER " + U.fmt(stake) : "&7&lPARIER",
@@ -1338,6 +1416,10 @@ final class Hippodrome {
 
     /** Clic sur un poste de l'hippodrome : guichet (-1) ou cheval (indice dans les partants). */
     void click(Player p, int index) {
+        if (index <= -2) {
+            secretDoor(p);
+            return;
+        }
         if (index >= 0 && index < field.size()) {
             if (phase == Phase.PARIS) {
                 Session s = sessions.computeIfAbsent(p.getUniqueId(), k -> new Session());
@@ -1355,6 +1437,7 @@ final class Hippodrome {
 
     void quit(Player p) {
         sessions.remove(p.getUniqueId());
+        askingAmount.remove(p.getUniqueId());
         if (bar != null && barViewers.remove(p.getUniqueId())) {
             p.hideBossBar(bar);
         }
@@ -1531,6 +1614,7 @@ final class Hippodrome {
     }
 
     void shutdown() {
+        closeDoor(false);
         if (!bets.isEmpty()) {
             refundAll("arrêt du serveur");
         }
@@ -1538,6 +1622,120 @@ final class Hippodrome {
         removeHorses();
         ecurie.save();
         sessions.clear();
+    }
+
+    // =========================================================== passage secret
+
+    private Block[] doorBlocks() {
+        int x = HippoBuilder.SECRET_X, f = Layout.FLOOR;
+        return new Block[]{pl.world.getBlockAt(x, f + 1, HippoBuilder.SECRET_Z1), pl.world.getBlockAt(x, f + 2, HippoBuilder.SECRET_Z1),
+                pl.world.getBlockAt(x, f + 1, HippoBuilder.SECRET_Z2), pl.world.getBlockAt(x, f + 2, HippoBuilder.SECRET_Z2)};
+    }
+
+    /** Clic sur le livre qui depasse : la colonne du milieu des deux bibliotheques s'efface, le couloir s'ouvre. */
+    void secretDoor(Player p) {
+        if (pl.world == null || !enabled()) {
+            return;
+        }
+        boolean first = foundDoor.add(p.getUniqueId());
+        doorCloseAt = System.currentTimeMillis() + 6000;
+        if (doorOpen) {
+            return;
+        }
+        doorOpen = true;
+        for (Block b : doorBlocks()) {
+            b.setType(Material.AIR, false);
+            Location c = b.getLocation().add(0.5, 0.5, 0.5);
+            pl.world.spawnParticle(Particle.ENCHANT, c, 25, 0.4, 0.5, 0.4, 0.6);
+            pl.world.spawnParticle(Particle.BLOCK, c, 12, 0.3, 0.4, 0.3, 0, Material.BOOKSHELF.createBlockData());
+        }
+        for (int z : new int[]{HippoBuilder.SECRET_Z1, HippoBuilder.SECRET_Z2}) {
+            Location l = new Location(pl.world, HippoBuilder.SECRET_X + 0.5, Layout.FLOOR + 1.5, z + 0.5);
+            pl.world.playSound(l, Sound.ITEM_BOOK_PAGE_TURN, 1f, 0.8f);
+            pl.world.playSound(l, Sound.BLOCK_PISTON_CONTRACT, 0.8f, 0.6f);
+            pl.world.playSound(l, Sound.BLOCK_WOODEN_DOOR_OPEN, 0.8f, 0.7f);
+        }
+        if (first) {
+            U.msg(p, "&d✦ &7Tu tires sur un vieux livre... &d&ola bibliothèque pivote !");
+            U.msg(p, "&8Un passage secret relie le casino à la salle des paris de l'hippodrome.");
+        } else {
+            p.sendActionBar(U.c("&dLa bibliothèque pivote..."));
+        }
+    }
+
+    /** Referme le passage, sauf si quelqu'un est encore dedans (alors nouvel essai dans 1 s). */
+    private void closeDoor(boolean checkInside) {
+        if (!doorOpen || pl.world == null) {
+            return;
+        }
+        if (checkInside) {
+            for (Player p : pl.world.getPlayers()) {
+                Location l = p.getLocation();
+                if (l.getX() > HippoBuilder.SECRET_X - 1.2 && l.getX() < HippoBuilder.SECRET_X + 2.2 && l.getZ() > HippoBuilder.SECRET_Z1 - 0.4
+                        && l.getZ() < HippoBuilder.SECRET_Z2 + 1.4 && l.getY() > Layout.FLOOR - 1 && l.getY() < Layout.FLOOR + 4) {
+                    doorCloseAt = System.currentTimeMillis() + 1000;
+                    return;
+                }
+            }
+        }
+        doorOpen = false;
+        for (Block b : doorBlocks()) {
+            b.setType(Material.BOOKSHELF, false);
+        }
+        for (int z : new int[]{HippoBuilder.SECRET_Z1, HippoBuilder.SECRET_Z2}) {
+            pl.world.playSound(new Location(pl.world, HippoBuilder.SECRET_X + 0.5, Layout.FLOOR + 1.5, z + 0.5), Sound.BLOCK_PISTON_EXTEND, 0.7f, 0.6f);
+        }
+    }
+
+    // =========================================================== montant libre (tape dans le chat)
+
+    private void askAmount(Player p) {
+        if (phase != Phase.PARIS) {
+            U.msg(p, "&cLes paris sont fermés pour cette course.");
+            return;
+        }
+        askingAmount.put(p.getUniqueId(), System.currentTimeMillis() + 30000);
+        p.closeInventory();
+        U.msg(p, "&6Hippodrome &7: tape ta mise dans le chat &8(ex : 25000, 2k, 1,5m, tout) &7ou &cannuler&7.");
+    }
+
+    private void handleAmount(Player p, String text) {
+        Session s = sessions.computeIfAbsent(p.getUniqueId(), k -> new Session());
+        String t = text.trim().toLowerCase(Locale.ROOT);
+        if (!t.equals("annuler")) {
+            long chips = pl.data(p).chips;
+            long v = t.equals("tout") || t.equals("tapis") || t.equals("all") ? chips : Poker.parseAmount(t, chips);
+            if (v <= 0) {
+                U.msg(p, "&cMontant illisible. &7Reclique sur &eTes jetons &7pour réessayer.");
+            } else if (v > chips) {
+                U.msg(p, "&cTu n'as que &e" + U.fmt(chips) + " &cjetons.");
+            } else {
+                s.custom = v;
+                U.msg(p, "&7Mise choisie : &e" + U.fmt(v) + " jetons&7.");
+            }
+        }
+        if (pl.inCasino(p)) {
+            open(p);
+        }
+    }
+
+    private final class AmountInput implements Listener {
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void onChat(AsyncChatEvent e) {
+            Long until = askingAmount.remove(e.getPlayer().getUniqueId());
+            if (until == null || System.currentTimeMillis() > until) {
+                return;
+            }
+            e.setCancelled(true);
+            String text = PlainTextComponentSerializer.plainText().serialize(e.message());
+            Player p = e.getPlayer();
+            Bukkit.getScheduler().runTask(pl, () -> handleAmount(p, text));
+        }
+
+        @EventHandler
+        public void onQuit(PlayerQuitEvent e) {
+            askingAmount.remove(e.getPlayer().getUniqueId());
+        }
     }
 
     void handleClick(Player p, ClickType c) {

@@ -97,12 +97,12 @@ Les cotes sont fixes, en « rapport pour 1 jeton » : une cote de 3,8 rend 3,8 �
 
 | Pari | Gagne si | Retour visé | Cote max | Mise max (config) |
 |---|---|---|---|---|
-| Gagnant | le cheval finit 1er | 97 % de la proba | 150 | `max-bet.chevaux` 5 000 |
+| Gagnant | le cheval finit 1er | 97 % de la proba | 150 | `max-bet.chevaux` 0 (sans limite, 1.6.1) |
 | Placé | le cheval finit dans les 3 premiers | 96 % | 25 | 5 000 |
-| Couplé | les 2 chevaux choisis font 1er et 2e, dans n'importe quel ordre | 96 % | 500 | `max-bet.chevaux-couple` 2 000 |
-| Tiercé (ordre) | les 3 chevaux choisis finissent 1er, 2e, 3e dans l'ordre | 93 % | 2 000 | `max-bet.chevaux-tierce` 500 |
+| Couplé | les 2 chevaux choisis font 1er et 2e, dans n'importe quel ordre | 96 % | 500 | `max-bet.chevaux-couple` 0 |
+| Tiercé (ordre) | les 3 chevaux choisis finissent 1er, 2e, 3e dans l'ordre | 93 % | 2 000 | `max-bet.chevaux-tierce` 0 |
 
-Le gain d'un seul pari est plafonné à `chevaux.gain-max` (500 000 jetons). On peut placer plusieurs paris sur une même course.
+Depuis la 1.6.1 (Esteban : « on peut miser autant qu'on veut »), ni mise max, ni plafond par course, ni plafond de gain (`chevaux.gain-max` 0) ; une valeur > 0 remet un plafond. On peut placer plusieurs paris sur une même course.
 
 ### Calcul d'une cote
 
@@ -181,7 +181,7 @@ Si personne n'est dans le monde `casino`, le cycle s'arrête. Sans paris, la cou
 - **Pour parier** :
   1. choisir le type de pari (Gagnant, Placé, Couplé, Tiercé) ;
   2. cliquer sur le ou les chevaux, dans l'ordre pour le tiercé ;
-  3. choisir la mise dans la barre des montants de `bets` (comme les autres jeux du casino) ;
+  3. choisir la mise dans la barre des montants de `bets` (comme les autres jeux du casino), ou un montant libre tapé dans le chat (clic sur « Tes jetons », case 45) ; les cases des paris affichent les multiplicateurs (x min à x max, et celui de la sélection) ;
   4. valider.
 - **Mes paris** : la liste des paris pris sur la course, avec leur gain possible.
 - **Fiche d'un cheval** (clic droit) : ses 10 dernières courses, avec le terrain, la place et la cote.
@@ -206,8 +206,9 @@ Si personne n'est dans le monde `casino`, le cycle s'arrête. Sans paris, la cou
   - `reset-historique` ;
   - `/casino admin build` reconstruit la salle et l'hippodrome.
 - **Config** :
-  - section `chevaux` : `enabled`, `paris-secondes` 75, `simulations` 200000, `gain-max` 500000, `photo-finish` 0.05, `retour.*`, `cote-max.*`, `modele.*` facultatif (les constantes du §4) ;
-  - `max-bet.chevaux` 5000, `max-bet.chevaux-couple` 2000, `max-bet.chevaux-tierce` 500 (défauts du code si absents du config du serveur).
+  - section `chevaux` : `enabled`, `paris-secondes` 75, `simulations` 200000, `gain-max` 0 (sans plafond), `photo-finish` 0.05, `retour.*`, `cote-max.*`, `modele.*` facultatif (les constantes du §4) ;
+  - `max-bet.chevaux`, `max-bet.chevaux-couple`, `max-bet.chevaux-tierce` : 0 = sans limite (défaut depuis la 1.6.1).
+- **Passage secret** (1.6.1) : bibliothèque cachée derrière le panneau des classements, au sud-ouest du casino (x -24, z 30), reliée par un couloir à la même bibliothèque de la salle des paris (z 34) ; un clic l'ouvre 6 s.
 - **Pack** : fonds des deux menus et icônes (voir §7). Les chevaux, jockeys et stalles sont vanilla.
 - **Reconstruction** : `chevaux.enabled` entre dans la signature de construction de la salle. Au redémarrage de l'installation, la salle puis l'hippodrome sont reposés (passage du portail compris) ; 60 chunks de l'hippodrome passent en forceload. Limites : barrières invisibles derrière la forêt.
 - **Portée d'affichage** : les Mannequin (catégorie « other ») ne sont suivis qu'à 64 blocs dans `spigot.yml` : à monter à 128 pour le monde `casino` (`world-settings: casino: entity-tracking-range: other: 128`), sinon les jockeys peuvent disparaître vus des gradins.

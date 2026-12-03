@@ -4,7 +4,7 @@ package fr.eemicraft.casino;
 final class Layout {
     static final int FLOOR = 100;
     /** Version de la construction : changer pour reconstruire au demarrage. */
-    static final int BUILD_VERSION = 6;
+    static final int BUILD_VERSION = 7;
 
     static final int SLOT_Z = -29;
     static final int[] SLOT_X = {-21, -18, -15, -12, -9, -6, -3, 0, 3, 6, 9, 12, 15, 18, 21};

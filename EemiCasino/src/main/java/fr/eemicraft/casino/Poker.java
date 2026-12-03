@@ -152,7 +152,7 @@ final class Poker {
                 + " &7et &e" + U.fmt(max) + "&7, ex. 350, 2k, tapis) ou &cannuler&7.");
     }
 
-    private static long parseAmount(String s, long max) {
+    static long parseAmount(String s, long max) {
         String x = s.trim().toLowerCase().replace(" ", "").replace(" ", "").replace(",", ".");
         if (x.equals("tapis") || x.equals("allin") || x.equals("max")) {
             return max;

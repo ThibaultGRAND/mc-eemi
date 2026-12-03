@@ -33,6 +33,8 @@ final class HippoBuilder {
     /** Rond des vainqueurs (le gagnant y est amene apres la course). */
     static final int WIN_X = 40, WIN_Z = 54;
     static final int X1 = -72, X2 = 71, Z1 = 32, Z2 = 124;
+    /** Passage secret casino -> salle des paris : x -24, de la bibliotheque du mur sud (z 30) a celle de la salle (z 34). */
+    static final int SECRET_X = -24, SECRET_Z1 = 30, SECRET_Z2 = 34;
     /** Allees des gradins (escaliers). */
     static final int[] AISLES = {-24, -12, 0, 12, 24};
     /** Paddock : ellipse centre (50, 46), demi-axes 8 x 5. */
@@ -74,6 +76,7 @@ final class HippoBuilder {
         screen();
         lights();
         forest();
+        secret();
         portal();
         bounds();
         Stairs.fix(s, X1, F, Z1, X2, F + 25, Z2);
@@ -672,6 +675,28 @@ final class HippoBuilder {
                 for (int y = F - 2; y <= F + 24; y++)
                     if (B.isAir(s.get(x, y, z))) set(x, y, z, "minecraft:barrier");
             }
+    }
+
+    /**
+     * Passage secret : une bibliotheque de 3 x 3 dans la travee du mur sud du casino (x -25..-23) et la meme contre le
+     * mur nord de la salle des paris ; seule la colonne du milieu (2 blocs) s'ouvre (Hippodrome.secretDoor), sur un
+     * couloir d'un bloc de large, 2 de haut, eclaire par un bloc de lumiere.
+     */
+    private void secret() {
+        int x = SECRET_X;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int y = F + 1; y <= F + 3; y++) {
+                set(x + dx, y, SECRET_Z1, "minecraft:bookshelf");
+                set(x + dx, y, SECRET_Z2, "minecraft:bookshelf");
+            }
+        for (int z = SECRET_Z1 + 1; z < SECRET_Z2; z++) {
+            set(x, F, z, PB);
+            set(x, F + 1, z, AIR);
+            set(x, F + 2, z, z == (SECRET_Z1 + SECRET_Z2) / 2 ? "minecraft:light[level=9]" : AIR);
+            set(x, F + 3, z, PB);
+            for (int sx : new int[]{x - 1, x + 1})
+                for (int y = F + 1; y <= F + 2; y++) set(sx, y, z, PB);
+        }
     }
 
     private void portal() {

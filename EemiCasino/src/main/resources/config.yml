@@ -38,10 +38,10 @@ max-bet:
   videopoker: 5000
   roue: 5000
   plinko: 5000
-  # course de chevaux : gagnant et place / couple / tierce
-  chevaux: 5000
-  chevaux-couple: 2000
-  chevaux-tierce: 500
+  # course de chevaux : gagnant et place / couple / tierce ; 0 = sans limite (montant libre tape dans le chat)
+  chevaux: 0
+  chevaux-couple: 0
+  chevaux-tierce: 0
 
 # Modeles 3D du pack de textures EEMICRAFT : cylindre de roulette qui tourne, cartes posees sur les tables de
 # blackjack, grande roue, plinko, vraies cartes dans les menus. A activer SEULEMENT une fois le pack avec les
@@ -106,9 +106,9 @@ chevaux:
   paris-secondes: 75
   # courses simulees pour calculer les cotes (hors du fil principal)
   simulations: 200000
-  # gain maximal par pari (mise non comprise)
-  gain-max: 500000
-  # total misable par joueur et par course = max-bet x ce nombre (gagnant+place, couple, tierce comptes a part)
+  # gain maximal par pari (mise non comprise) ; 0 = sans plafond (mises sans limite depuis la 1.6.1)
+  gain-max: 0
+  # total misable par joueur et par course = max-bet x ce nombre (ignore si max-bet vaut 0)
   paris-max-par-course: 3
   # ecart (s) entre le 1er et le 2e sous lequel on fait un photo-finish
   photo-finish: 0.05

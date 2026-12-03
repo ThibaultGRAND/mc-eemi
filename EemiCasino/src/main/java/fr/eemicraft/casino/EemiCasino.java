@@ -825,9 +825,9 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     /** Mise maximale d'un jeu : meme valeur par defaut partout (le config du serveur peut ne pas avoir la cle). */
     long maxBet(String game) {
         long def = switch (game) {
-            case "slots", "videopoker", "roue", "plinko", "chevaux" -> 5000;
-            case "chevaux-couple" -> 2000;
-            case "chevaux-tierce" -> 500;
+            case "slots", "videopoker", "roue", "plinko" -> 5000;
+            // course de chevaux : sans limite (Esteban, 03/12 : « on peut miser autant qu'on veut ») ; 0 = sans limite
+            case "chevaux", "chevaux-couple", "chevaux-tierce" -> 0;
             default -> 10000;
         };
         return cfgLong("max-bet." + game, def);
@@ -837,7 +837,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         long max = maxBet(game);
         List<Long> out = new ArrayList<>();
         for (Long v : getConfig().getLongList("bets")) {
-            if (v > 0 && v <= max) {
+            if (v > 0 && (max <= 0 || v <= max)) {
                 out.add(v);
             }
         }
