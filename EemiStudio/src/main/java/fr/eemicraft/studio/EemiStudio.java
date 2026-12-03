@@ -824,6 +824,7 @@ public final class EemiStudio extends JavaPlugin implements Listener {
     }
 
     private final Map<UUID, long[]> anassClicks = new HashMap<>();
+    private final Map<UUID, Integer> frigoOpens = new HashMap<>();
 
     void firework(int i) {
         double u = 4 + rnd.nextDouble() * 40, v = 8 + rnd.nextDouble() * 36;
@@ -1330,6 +1331,7 @@ public final class EemiStudio extends JavaPlugin implements Listener {
         msgCooldown.remove(p.getUniqueId());
         packed.remove(p.getUniqueId());
         anassClicks.remove(p.getUniqueId());
+        frigoOpens.remove(p.getUniqueId());
         sendStatusLater();
     }
 
@@ -1453,10 +1455,20 @@ public final class EemiStudio extends JavaPlugin implements Listener {
                 discover(o, "chatgpt");
             }
             case "flacon" -> {
-                if (!cooldown(p, 2500)) return true;
+                if (!cooldown(p, 1500)) return true;
                 p.playSound(p.getLocation(), Sound.BLOCK_IRON_DOOR_OPEN, 0.5f, 1.8f);
-                if (rnd.nextDouble() < getConfig().getDouble("secrets.flacon-chance", 0.05)) discover(o, "flacon");
-                else p.sendActionBar(U.c("&7Des yaourts, du jus d'orange, une pizza froide… rien d'intéressant."));
+                // chance à chaque ouverture, et flacon garanti à la n-ième (sinon on croit que ça ne marche pas)
+                int n = frigoOpens.merge(p.getUniqueId(), 1, Integer::sum);
+                if (n >= getConfig().getInt("secrets.flacon-max", 5)
+                        || rnd.nextDouble() < getConfig().getDouble("secrets.flacon-chance", 0.15)) {
+                    frigoOpens.remove(p.getUniqueId());
+                    discover(o, "flacon");
+                } else p.sendActionBar(U.c(switch (n) {
+                    case 1 -> "&7Des yaourts, du jus d'orange, une pizza froide… rien d'intéressant.";
+                    case 2 -> "&7Tu pousses les yaourts. Il y a quelque chose au fond…";
+                    case 3 -> "&7Un pot de cornichons. Derrière, un truc brun qui dépasse…";
+                    default -> "&7Encore un effort, c'est tout au fond du frigo…";
+                }));
             }
             case "canape" -> discover(o, "canape");
             case "chandelle" -> {

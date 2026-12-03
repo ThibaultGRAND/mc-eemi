@@ -47,7 +47,9 @@ pack:
 secrets:
   jackpot-cycles: 100
   coins: 25
-  flacon-chance: 0.05
+  flacon-chance: 0.15
+  # flacon garanti a la n-ieme ouverture du frigo
+  flacon-max: 5
   renard-chance: 0.2
   renard-seconds: 40
   chandelle-toujours: false
