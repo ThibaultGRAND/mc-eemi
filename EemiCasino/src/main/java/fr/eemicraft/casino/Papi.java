@@ -41,6 +41,20 @@ final class Papi extends PlaceholderExpansion {
         if (id.equals("jackpot")) {
             return U.fmt(pl.jackpot);
         }
+        if (id.equals("chevaux_dernier")) {
+            return pl.hippodrome == null || pl.hippodrome.lastWinner.isEmpty() ? "-" : pl.hippodrome.lastWinner;
+        }
+        if (id.equals("chevaux_etat")) {
+            if (pl.hippodrome == null) {
+                return "";
+            }
+            return switch (pl.hippodrome.phase) {
+                case PARIS -> "&aParis ouverts";
+                case DEPART, COURSE, PHOTO -> "&cCourse en cours";
+                case ARRIVEE -> "&7Arrivée";
+                default -> "&7En attente";
+            };
+        }
         if (id.startsWith("bigwin_")) {
             // %eemicasino_bigwin_<n>_name|amount|game% (plus gros gains en un coup)
             String[] parts = id.split("_", 3);

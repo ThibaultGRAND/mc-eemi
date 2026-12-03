@@ -22,7 +22,7 @@ import org.bukkit.inventory.ItemStack;
 final class Gui implements InventoryHolder {
     /** Meme ordre que BACKGROUNDS dans pack_src/gen_casino_ui.py (caractere U+E101 + index). */
     static final List<String> BACKGROUNDS = List.of("main", "slots", "blackjack", "roulette", "roulette-plein", "videopoker", "fortune", "plinko",
-            "cashier", "shop", "top", "pokerlist", "poker-buyin", "poker");
+            "cashier", "shop", "top", "pokerlist", "poker-buyin", "poker", "chevaux", "chevaux-fiche");
     private static final Key FONT = Key.key("eemicraft", "casino");
 
     final String kind;

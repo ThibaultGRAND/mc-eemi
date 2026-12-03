@@ -70,7 +70,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     static final int DEALER_CASHIER = 4;
     static final int DEALER_SHOP = 5;
 
-    enum Kind { SLOT, VP, BJ, ROULETTE, POKER, CASHIER, SHOP, EXIT, WHEEL, PLINKO }
+    enum Kind { SLOT, VP, BJ, ROULETTE, POKER, CASHIER, SHOP, EXIT, WHEEL, PLINKO, HIPPO }
 
     record Station(Kind kind, int index) {
     }
@@ -114,6 +114,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     RouletteWheel rouletteWheel;
     TableCards tableCards;
     Machines machines;
+    Hippodrome hippodrome;
 
     // =========================================================== cycle de vie
 
@@ -132,12 +133,14 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         rouletteWheel = new RouletteWheel(this);
         tableCards = new TableCards(this);
         machines = new Machines(this);
+        hippodrome = new Hippodrome(this);
+        hippodrome.load();
         Icons.on = Models.on(this);
         createWorld();
         getServer().getPluginManager().registerEvents(this, this);
         Bukkit.getScheduler().runTask(this, this::spawnEntities);
         Bukkit.getScheduler().runTaskTimer(this, () -> {
-            if (dirty || !poker.onTables().isEmpty()) {
+            if (dirty || !poker.onTables().isEmpty() || !hippodrome.bets.isEmpty()) {
                 saveData();
             }
         }, 1200L, 1200L);
@@ -149,6 +152,13 @@ public final class EemiCasino extends JavaPlugin implements Listener {
             sendStatus();
         }, 60L, 600L);
         Bukkit.getScheduler().runTaskTimer(this, poker::tick, 10L, 10L);
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            try {
+                hippodrome.tick();
+            } catch (RuntimeException ex) {
+                getLogger().warning("Hippodrome : " + ex);
+            }
+        }, 40L, 1L);
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             try {
                 new Papi(this).register();
@@ -164,7 +174,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     @Override
     public void onDisable() {
         // poker en premier (tapis), chaque jeu protege des autres
-        Runnable[] stops = {poker::shutdown, blackjack::shutdown, roulette::shutdown, videoPoker::shutdown, slots::shutdown, fortune::shutdown, plinko::shutdown, rouletteWheel::stop};
+        Runnable[] stops = {hippodrome::shutdown, poker::shutdown, blackjack::shutdown, roulette::shutdown, videoPoker::shutdown, slots::shutdown, fortune::shutdown, plinko::shutdown, rouletteWheel::stop};
         for (Runnable r : stops) {
             try {
                 r.run();
@@ -234,6 +244,14 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                 world.setChunkForceLoaded(cx, cz, true);
             }
         }
+        if (getConfig().getBoolean("chevaux.enabled", true)) {
+            // hippodrome au sud de la salle (x -72..71, z 32..124)
+            for (int cx = HippoBuilder.X1 >> 4; cx <= HippoBuilder.X2 >> 4; cx++) {
+                for (int cz = HippoBuilder.Z1 >> 4; cz <= HippoBuilder.Z2 >> 4; cz++) {
+                    world.setChunkForceLoaded(cx, cz, true);
+                }
+            }
+        }
         if (buildVersion != buildSignature()) {
             rebuild();
         }
@@ -243,6 +261,9 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         long t0 = System.currentTimeMillis();
         BukkitSink sink = new BukkitSink(world, getLogger());
         new Builder(sink, Models.on(this)).build();
+        if (getConfig().getBoolean("chevaux.enabled", true)) {
+            new HippoBuilder(sink).build();
+        }
         buildVersion = buildSignature();
         dirty = true;
         getLogger().info("Salle du casino construite (" + sink.operations() + " blocs, " + sink.invalidStates().size() + " invalides, " + (System.currentTimeMillis() - t0) + " ms).");
@@ -250,7 +271,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
 
     /** Version de la salle + modeles actifs (les cabines en blocs disparaissent avec les machines 3D). */
     int buildSignature() {
-        return Layout.BUILD_VERSION * 10 + (Models.on(this) ? 1 : 0);
+        return Layout.BUILD_VERSION * 100 + (getConfig().getBoolean("chevaux.enabled", true) ? 10 : 0) + (Models.on(this) ? 1 : 0);
     }
 
     Location spawn() {
@@ -326,8 +347,13 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         interaction(11.5, Y, Layout.COUNTER_Z + 0.5, 7.2f, 1.5f, new Station(Kind.SHOP, 0));
         text(11.5, Y + 3.2, Layout.COUNTER_Z + 0.5, "&d&lBOUTIQUE DU CASINO\n&7Titres et cosmetiques exclusifs", 1.0f, Display.Billboard.CENTER);
         dealer(DEALER_SHOP, 11.5, Y, Layout.COUNTER_Z + 2.0, 180f, new Station(Kind.SHOP, 0), "&7Boutiquier");
-        interaction(0.5, Y, 29.5, 3.2f, 3.2f, new Station(Kind.EXIT, 0));
-        text(0.5, Y + 4.8, 29.2, "&a&lSORTIE\n&7Retour au lobby", 1.0f, Display.Billboard.CENTER);
+        if (hippodrome.enabled()) {
+            // le portail sud mene a l'hippodrome : la sortie passe par le menu (/casino) ou /lobby
+            text(0.5, Y + 4.8, 29.2, "&6&lHIPPODROME\n&7Courses de chevaux - par ici !", 1.0f, Display.Billboard.CENTER);
+        } else {
+            interaction(0.5, Y, 29.5, 3.2f, 3.2f, new Station(Kind.EXIT, 0));
+            text(0.5, Y + 4.8, 29.2, "&a&lSORTIE\n&7Retour au lobby", 1.0f, Display.Billboard.CENTER);
+        }
         jackpotBoard = text(0.5, Y + 6.8, Layout.SLOT_Z + 1.5, "", 2.6f, Display.Billboard.VERTICAL);
         topBoard = text(-23.5, Y + 2.4, 24.5, "", 0.9f, Display.Billboard.VERTICAL);
         winsBoard = text(23.5, Y + 2.4, 24.5, "", 0.9f, Display.Billboard.VERTICAL);
@@ -351,6 +377,11 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         machines.spawn();
         fortune.spawn();
         plinko.spawn();
+        try {
+            hippodrome.spawn();
+        } catch (RuntimeException ex) {
+            getLogger().warning("Hippodrome : " + ex);
+        }
         updateJackpotBoard();
         updateTopBoard();
         updateWinsBoard();
@@ -369,17 +400,54 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     }
 
     private void interaction(double x, double y, double z, float w, float h, Station st) {
+        station(interactionAt(x, y, z, w, h), st);
+    }
+
+    Interaction interactionAt(double x, double y, double z, float w, float h) {
+        return spawnTagged(new Location(world, x, y, z), Interaction.class, it -> {
+            it.setInteractionWidth(w);
+            it.setInteractionHeight(h);
+            it.setResponsive(true);
+        });
+    }
+
+    /** Relie une entite a un poste (clic droit / gauche). */
+    void station(Entity e, Station st) {
+        if (e != null) {
+            stations.put(e.getUniqueId(), st);
+        }
+    }
+
+    /** Oublie une entite retiree par un jeu. */
+    void forget(Entity e) {
+        if (e != null) {
+            stations.remove(e.getUniqueId());
+            entities.remove(e);
+        }
+    }
+
+    void markDirty() {
+        dirty = true;
+    }
+
+    /** Entite du casino : non sauvegardee, taguee, apparition retablie malgre WorldGuard. */
+    <T extends Entity> T spawnTagged(Location l, Class<T> type, java.util.function.Consumer<T> setup) {
+        if (world == null) {
+            return null;
+        }
         spawning = true;
         try {
-            Interaction e = world.spawn(new Location(world, x, y, z), Interaction.class, it -> {
-                it.setInteractionWidth(w);
-                it.setInteractionHeight(h);
-                it.setResponsive(true);
-                it.setPersistent(false);
-                it.addScoreboardTag(TAG);
+            T e = world.spawn(l, type, x -> {
+                x.setPersistent(false);
+                x.addScoreboardTag(TAG);
+                setup.accept(x);
             });
+            if (!e.isValid()) {
+                return null;
+            }
+            entities.removeIf(x -> !x.isValid());
             entities.add(e);
-            stations.put(e.getUniqueId(), st);
+            return e;
         } finally {
             spawning = false;
         }
@@ -757,7 +825,9 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     /** Mise maximale d'un jeu : meme valeur par defaut partout (le config du serveur peut ne pas avoir la cle). */
     long maxBet(String game) {
         long def = switch (game) {
-            case "slots", "videopoker", "roue", "plinko" -> 5000;
+            case "slots", "videopoker", "roue", "plinko", "chevaux" -> 5000;
+            case "chevaux-couple" -> 2000;
+            case "chevaux-tierce" -> 500;
             default -> 10000;
         };
         return cfgLong("max-bet." + game, def);
@@ -852,6 +922,13 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                         dirty = true;
                         getLogger().warning("Arret brutal : " + onTable + " jetons de poker rendus a " + d.name + ".");
                     }
+                    long onHorses = sec.getLong("on-horses", 0);
+                    if (onHorses > 0) {
+                        d.chips += onHorses;
+                        d.wagered = Math.max(0, d.wagered - onHorses);
+                        dirty = true;
+                        getLogger().warning("Arret brutal : " + onHorses + " jetons de paris hippiques rendus a " + d.name + ".");
+                    }
                     players.put(id, d);
                 } catch (IllegalArgumentException ignored) {
                 }
@@ -872,12 +949,17 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         y.set("big-wins", bigWins);
         bigTop.save(y);
         Map<UUID, Long> onTables = poker == null ? Map.of() : poker.onTables();
+        Map<UUID, Long> onHorses = hippodrome == null ? Map.of() : hippodrome.pending();
         for (PData d : players.values()) {
             ConfigurationSection sec = y.createSection("players." + d.uuid);
             d.save(sec);
             Long ot = onTables.get(d.uuid);
             if (ot != null && ot > 0) {
                 sec.set("on-table", ot);
+            }
+            Long oh = onHorses.get(d.uuid);
+            if (oh != null && oh > 0) {
+                sec.set("on-horses", oh);
             }
         }
         try {
@@ -1273,6 +1355,25 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         g.set(30, U.item(dailyAvailable(d) ? Material.CHEST_MINECART : Material.MINECART, "&a&lBonus du jour", List.of(dailyAvailable(d) ? "&aDisponible !" : "&7Deja recupere"), dailyAvailable(d)), t -> claimDaily(p));
         g.set(32, U.item(Material.AMETHYST_SHARD, "&d&lBoutique du casino", List.of("&7Titres et cosmetiques exclusifs."), false), t -> openShop(p));
         g.set(34, U.item(Material.GOLDEN_HELMET, "&e&lLes plus riches", List.of("&7Classement des jetons."), false), t -> openTop(p));
+        if (hippodrome.enabled()) {
+            List<String> hl = new ArrayList<>(List.of("&7Paris sur des chevaux aux vraies stats :", "&7gagnant, placé, couplé, tiercé.",
+                    "&7Une course toutes les 2 minutes."));
+            hl.add(switch (hippodrome.phase) {
+                case PARIS -> "&aParis ouverts !";
+                case DEPART, COURSE, PHOTO -> "&c&lCourse en cours";
+                default -> "&7Prochaine course bientôt";
+            });
+            if (!hippodrome.lastWinner.isEmpty()) {
+                hl.add("&8Dernier gagnant : " + hippodrome.lastWinner);
+            }
+            g.set(38, Icons.icon(U.item(Material.SADDLE, "&6&lCourse de chevaux", hl, false), "jeu_chevaux"), t -> {
+                if (in) {
+                    hippodrome.open(p);
+                } else {
+                    join(p);
+                }
+            });
+        }
         BigWins.Entry rec = bigTop.get(1);
         int myBig = bigTop.rankOf(p.getUniqueId());
         g.set(42, U.item(Material.NETHER_STAR, "&6&lPlus gros gains", List.of("&7Top 10 des plus gros gains", "&7en un seul coup, tous jeux confondus.",
@@ -1456,7 +1557,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     private void leaveGames(Player p) {
         // chaque jeu protege des autres : une erreur dans l'un ne saute pas le reglement des suivants
         Runnable[] quits = {() -> slots.quit(p), () -> blackjack.quit(p), () -> roulette.quit(p), () -> videoPoker.quit(p),
-                () -> poker.standUp(p.getUniqueId(), null), () -> fortune.quit(p), () -> plinko.quit(p)};
+                () -> poker.standUp(p.getUniqueId(), null), () -> fortune.quit(p), () -> plinko.quit(p), () -> hippodrome.quit(p)};
         for (Runnable r : quits) {
             try {
                 r.run();
@@ -1542,6 +1643,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                 openShop(p);
             }
             case EXIT -> leave(p);
+            case HIPPO -> hippodrome.click(p, st.index());
         }
     }
 
@@ -1661,6 +1763,13 @@ public final class EemiCasino extends JavaPlugin implements Listener {
             case "bonus", "daily" -> claimDaily(p);
             case "top", "classement" -> openTop(p);
             case "gains", "records", "record" -> openBigWins(p);
+            case "chevaux", "course", "hippodrome", "turf" -> {
+                if (inCasino(p)) {
+                    hippodrome.open(p);
+                } else {
+                    join(p);
+                }
+            }
             case "poker" -> {
                 if (inCasino(p)) {
                     openPokerList(p);
@@ -1677,7 +1786,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                     leave(p);
                 }
             }
-            default -> U.msg(p, "&7/casino [menu|caisse|boutique|bonus|top|gains|poker|stats|quitter]");
+            default -> U.msg(p, "&7/casino [menu|caisse|boutique|bonus|top|gains|poker|chevaux|stats|quitter]");
         }
         return true;
     }
@@ -1733,6 +1842,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
             case "reload" -> {
                 reloadConfig();
                 Icons.on = Models.on(this);
+                hippodrome.readConfig();
                 if (buildVersion != buildSignature()) {
                     rebuild();
                 }
@@ -1766,6 +1876,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                     }
                 }
             }
+            case "chevaux" -> hippoAdmin(s, a);
             case "save" -> {
                 saveData();
                 U.msg(s, "&aDonnees sauvegardees.");
@@ -1778,9 +1889,78 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                 U.msg(s, "&7Comptes " + players.size() + ", jetons en circulation " + U.fmt(total) + ", jackpot " + U.fmt(jackpot)
                         + ", entites " + entities.size() + ", croupiers " + countDealers() + "/6, joueurs au casino " + (world == null ? 0 : world.getPlayers().size()));
             }
-            default -> U.msg(s, "&c/casino admin <give|take|set> <joueur> <n> | jackpot [n] | bigwins [remove <pseudo>|reset] | build | entities | reload | save | info");
+            default -> U.msg(s, "&c/casino admin <give|take|set> <joueur> <n> | jackpot [n] | bigwins [remove <pseudo>|reset] | chevaux [info|course|annuler|cheval|reset-historique] | build | entities | reload | save | info");
         }
         return true;
+    }
+
+    private void hippoAdmin(CommandSender s, String[] a) {
+        String op = a.length > 2 ? a[2].toLowerCase() : "info";
+        switch (op) {
+            case "course", "start" -> {
+                hippodrome.forceStart();
+                U.msg(s, "&aParis fermes dans 5 s.");
+            }
+            case "annuler", "stop" -> {
+                hippodrome.cancel();
+                U.msg(s, "&aCourse annulee, mises rendues.");
+            }
+            case "cheval" -> {
+                if (a.length < 6) {
+                    U.msg(s, "&c/casino admin chevaux cheval <id> <vitesse|endurance|depart|forme|terrain> <valeur>");
+                    return;
+                }
+                Ecurie.Cheval c = hippodrome.ecurie.byName(a[3]);
+                if (c == null) {
+                    U.msg(s, "&cCheval inconnu.");
+                    return;
+                }
+                try {
+                    switch (a[4].toLowerCase()) {
+                        case "vitesse" -> c.vitesse = Ecurie.clamp(Integer.parseInt(a[5]), 1, 100);
+                        case "endurance" -> c.endurance = Ecurie.clamp(Integer.parseInt(a[5]), 1, 100);
+                        case "depart" -> c.depart = Ecurie.clamp(Integer.parseInt(a[5]), 1, 100);
+                        case "forme" -> c.forme = Ecurie.clamp(Integer.parseInt(a[5]), -3, 3);
+                        case "terrain" -> {
+                            if (!List.of(CourseModel.TERRAINS).contains(a[5].toLowerCase())) {
+                                U.msg(s, "&cTerrain : sec, souple ou lourd.");
+                                return;
+                            }
+                            c.terrain = a[5].toLowerCase();
+                        }
+                        default -> {
+                            U.msg(s, "&cStat inconnue.");
+                            return;
+                        }
+                    }
+                } catch (NumberFormatException e) {
+                    U.msg(s, "&cNombre invalide.");
+                    return;
+                }
+                hippodrome.ecurie.save();
+                U.msg(s, "&a" + c.name + " : vitesse " + c.vitesse + ", endurance " + c.endurance + ", depart " + c.depart + ", forme " + c.forme + ", terrain " + c.terrain
+                        + " &7(pris en compte a la prochaine course)");
+            }
+            case "reset-historique" -> {
+                for (Ecurie.Cheval c : hippodrome.ecurie.horses.values()) {
+                    c.history.clear();
+                    c.courses = 0;
+                    c.victoires = 0;
+                    c.places = 0;
+                    c.rapporte = 0;
+                }
+                hippodrome.ecurie.results.clear();
+                hippodrome.ecurie.save();
+                U.msg(s, "&aHistorique des chevaux remis a zero.");
+            }
+            default -> {
+                U.msg(s, hippodrome.info());
+                for (Ecurie.Cheval c : hippodrome.ecurie.horses.values()) {
+                    U.msg(s, "&8" + c.id + " &e" + c.name + " &7V" + c.vitesse + " E" + c.endurance + " D" + c.depart + " forme " + c.forme + " " + c.terrain + " &8- "
+                            + c.courses + " courses, " + c.victoires + " victoires");
+                }
+            }
+        }
     }
 
     private PData byName(String name) {
@@ -1800,12 +1980,20 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     public List<String> onTabComplete(CommandSender sender, Command cmd, String label, String[] args) {
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
-            out.addAll(List.of("menu", "caisse", "boutique", "bonus", "top", "gains", "poker", "stats", "quitter"));
+            out.addAll(List.of("menu", "caisse", "boutique", "bonus", "top", "gains", "poker", "chevaux", "stats", "quitter"));
             if (sender.hasPermission("eemicasino.admin")) {
                 out.add("admin");
             }
         } else if (args.length == 2 && args[0].equalsIgnoreCase("admin") && sender.hasPermission("eemicasino.admin")) {
-            out.addAll(List.of("give", "take", "set", "jackpot", "bigwins", "build", "entities", "reload", "save", "info"));
+            out.addAll(List.of("give", "take", "set", "jackpot", "bigwins", "chevaux", "build", "entities", "reload", "save", "info"));
+        } else if (args.length == 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("chevaux")) {
+            out.addAll(List.of("info", "course", "annuler", "cheval", "reset-historique"));
+        } else if (args.length == 4 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("chevaux") && args[2].equalsIgnoreCase("cheval")) {
+            for (Ecurie.Cheval c : hippodrome.ecurie.horses.values()) {
+                out.add(c.id);
+            }
+        } else if (args.length == 5 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("chevaux") && args[2].equalsIgnoreCase("cheval")) {
+            out.addAll(List.of("vitesse", "endurance", "depart", "forme", "terrain"));
         } else if (args.length == 3 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("bigwins")) {
             out.addAll(List.of("remove", "reset"));
         } else if (args.length == 4 && args[0].equalsIgnoreCase("admin") && args[1].equalsIgnoreCase("bigwins") && args[2].equalsIgnoreCase("remove")

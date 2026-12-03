@@ -132,6 +132,24 @@
       "chars": [
         ""
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "eemicraft:font/casino/bg_chevaux.png",
+      "ascent": 13,
+      "height": 256,
+      "chars": [
+        ""
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "eemicraft:font/casino/bg_chevaux_fiche.png",
+      "ascent": 13,
+      "height": 256,
+      "chars": [
+        ""
+      ]
     }
   ]
 }

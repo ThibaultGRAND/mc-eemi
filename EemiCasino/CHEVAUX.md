@@ -8,7 +8,7 @@ L'Hippodrome EEMICRAFT est une piste ovale en cendrée, construite par le plugin
 
 - **Accès** : le portail sud de la salle (aujourd'hui de fausses portes en verre noir) devient un passage vers la **salle des paris**, sous la tribune. Les portes de la salle restent fermées, et rien de la salle actuelle ne bouge.
 - **Monde** : `casino`, sans téléportation, sol en y 100 comme la salle. 60 chunks de plus en forceload (x -80..79, z 32..127).
-- **Nuit** : j'en propose une (« nocturne », comme à Vincennes), avec pylônes d'éclairage, lanternes et ampoules sous la tribune. Elle ne change rien dans la salle, qui est fermée. Clé `chevaux.nuit` (true/false), à trancher (question 1).
+- **Jour** (choix d'Esteban, 03/12) : le monde `casino` reste à midi fixe. Les pylônes d'éclairage restent en décor. L'aperçu de nuit ci-dessous date de la conception.
 - **Le menu `/casino`** gagne une case « Hippodrome » (fer à cheval doré) : elle ouvre le guichet des paris de la course en cours, depuis n'importe où dans le casino. On peut aussi parier aux guichets de la salle des paris.
 
 ## 2. Plan de l'hippodrome (construit par `HippoBuilder.java`)
@@ -99,8 +99,8 @@ Les cotes sont fixes, en « rapport pour 1 jeton » : une cote de 3,8 rend 3,8 �
 |---|---|---|---|---|
 | Gagnant | le cheval finit 1er | 97 % de la proba | 150 | `max-bet.chevaux` 5 000 |
 | Placé | le cheval finit dans les 3 premiers | 96 % | 25 | 5 000 |
-| Couplé | les 2 chevaux choisis font 1er et 2e, dans n'importe quel ordre | 96 % | 500 | `chevaux.max-bet-couple` 2 000 |
-| Tiercé (ordre) | les 3 chevaux choisis finissent 1er, 2e, 3e dans l'ordre | 90 % | 2 000 | `chevaux.max-bet-tierce` 500 |
+| Couplé | les 2 chevaux choisis font 1er et 2e, dans n'importe quel ordre | 96 % | 500 | `max-bet.chevaux-couple` 2 000 |
+| Tiercé (ordre) | les 3 chevaux choisis finissent 1er, 2e, 3e dans l'ordre | 93 % | 2 000 | `max-bet.chevaux-tierce` 500 |
 
 Le gain d'un seul pari est plafonné à `chevaux.gain-max` (500 000 jetons). On peut placer plusieurs paris sur une même course.
 
@@ -124,7 +124,18 @@ Résultats de `outils/chevaux/sim_chevaux.py`, sur 20 courses, en comparant à u
 
 La moyenne « toutes mises au hasard » est plus basse à cause des cotes plafonnées : parier sur un tocard à 0,3 % de chances, avec une cote bloquée à 150, rapporte moins.
 
-La note sur le tiercé : `outils/chevaux/verif_tierce.py` remesure les 3 meilleurs paris repérés de chaque course sur 3 millions de courses indépendantes. Avec un retour visé de 95 %, les meilleurs tiercés revenaient en moyenne à 99,5 %, et jusqu'à 117 % : sur 336 combinaisons, le bruit de la simulation laissait des coups trop payés, donc exploitables. D'où un tiercé à 90 %, 3 écarts types de prudence et une cote max de 2 000. Résultat sur 2 × 12 courses : les meilleurs tiercés reviennent à 88 % en moyenne (97 % au maximum), les meilleurs couplés à 95 % (98 % au maximum). Le tiercé est donc le pari le moins rentable, comme au PMU, et il n'est jamais rentable pour le joueur.
+La note sur le tiercé : `outils/chevaux/verif_tierce.py` remesure les 3 meilleurs paris repérés de chaque course sur 3 millions de courses indépendantes. Avec un retour visé de 95 %, les meilleurs tiercés revenaient en moyenne à 99,5 %, et jusqu'à 117 % : sur 336 combinaisons, le bruit de la simulation laissait des coups trop payés, donc exploitables. D'où un tiercé à 90 %, 3 écarts types de prudence et une cote max de 2 000 (remonté ensuite à 93 %, voir le test Java ci-dessous). Résultat sur 2 × 12 courses : les meilleurs tiercés reviennent à 88 % en moyenne (97 % au maximum), les meilleurs couplés à 95 % (98 % au maximum). Le tiercé est donc le pari le moins rentable, comme au PMU, et il n'est jamais rentable pour le joueur.
+
+Test Java du code livré (`outils/test/fr/eemicraft/casino/TestCourse.java`, 16 courses au hasard, cotes sur 200 000 courses, vraie proba sur 400 000 autres) :
+
+| Pari | Retour moyen (pondéré par la proba) | Meilleur pari, moyenne | Meilleur pari, maximum |
+|---|---|---|---|
+| Gagnant | 95,1 % | 96,4 % | 97,1 % |
+| Placé | 94,9 % | 95,6 % | 96,0 % |
+| Couplé | 93,5 % | 97,0 % | 99,0 % |
+| Tiercé (93 %) | 85,5 % | 94,1 % | 98,3 % |
+
+Le favori des cotes est le vrai favori dans 16 courses sur 16. Le calcul des cotes prend environ 1,4 s, hors du fil principal.
 
 Ces retours restent comparables au plinko (94,6 %) et à la roue (96 %).
 
@@ -136,7 +147,7 @@ Ces retours restent comparables au plinko (94,6 %) et à la roue (96 %).
    - Annonces : dans le chat du casino à l'ouverture, puis « Fermeture des paris dans 10 s ».
 2. **Départ : 5 s.**
    - Les chevaux passent dans les stalles. Ce sont des BlockDisplay, posées sur la piste à la ligne d'arrivée.
-   - La cloche des écuries sonne et les portes s'ouvrent. Les stalles glissent ensuite hors de la piste, vers l'intérieur, en 8 s.
+   - La cloche des écuries sonne et les portes disparaissent. Le reste des stalles s'enfonce dans le sol en 2 s, puis est retiré.
 3. **Course : environ 32 s.**
    - Les chevaux sont téléportés à chaque tick le long de leur couloir. Les couloirs se resserrent vers la corde dans les virages, ce qui ne change rien au résultat : on se cale sur la fraction de course parcourue.
    - Pour le classement en direct :
@@ -156,7 +167,7 @@ Ces retours restent comparables au plinko (94,6 %) et à la roue (96 %).
    - Après 3 s de suspense, le résultat tombe : « X l'emporte d'un nez ».
 5. **Arrivée et paiement : 10 s.**
    - Les gains sont versés, et les gros gains annoncés comme pour les autres jeux.
-   - Le gagnant fait un tour d'honneur jusqu'au rond des vainqueurs, avec un feu d'artifice.
+   - Les autres chevaux disparaissent dans un nuage, le gagnant est amené au rond des vainqueurs (40, 54), avec deux feux d'artifice.
 
 Si personne n'est dans le monde `casino`, le cycle s'arrête. Sans paris, la course a quand même lieu s'il y a des spectateurs.
 
@@ -170,11 +181,12 @@ Si personne n'est dans le monde `casino`, le cycle s'arrête. Sans paris, la cou
 - **Pour parier** :
   1. choisir le type de pari (Gagnant, Placé, Couplé, Tiercé) ;
   2. cliquer sur le ou les chevaux, dans l'ordre pour le tiercé ;
-  3. choisir la mise : les montants de `bets`, plus « Autre montant » à taper dans le chat comme la relance du Hold'em ;
+  3. choisir la mise dans la barre des montants de `bets` (comme les autres jeux du casino) ;
   4. valider.
 - **Mes paris** : la liste des paris pris sur la course, avec leur gain possible.
 - **Fiche d'un cheval** (clic droit) : ses 10 dernières courses, avec le terrain, la place et la cote.
-- **Le fond** : en v1, j'utilise les icônes et le coffre classique, sans fond dessiné. Un fond au style des autres menus du casino demanderait de publier le pack (question 3).
+- **Le fond** (choix d'Esteban) : fonds dessinés `chevaux` (54 cases) et `chevaux-fiche` (45 cases) dans la police `eemicraft:casino`, comme les autres menus, plus 5 icônes (`jeu_chevaux`, `ch_gagnant`, `ch_place`, `ch_couple`, `ch_tierce`). Le pack global est donc à republier avec le jar.
+- **Entrées** : case 38 du menu `/casino`, `/casino chevaux` (alias `course`, `hippodrome`, `turf`), clic sur un guichet de la salle des paris, ou sur un cheval au paddock (pendant les paris : le choisit).
 
 ## 8. Technique
 
@@ -183,29 +195,30 @@ Si personne n'est dans le monde `casino`, le cycle s'arrête. Sans paris, la cou
 - **Sons** : galop rejoué près des spectateurs, cloche au départ, foule (`entity.generic.*`, ambiance) à l'arrivée.
 - **Données** :
   - `chevaux.yml` : écurie, stats, historique, et le jour de la dernière mise à jour de forme ;
-  - `data.yml` : les paris en cours (`chevaux-paris`), remboursés au démarrage après un arrêt brutal, comme les tapis du poker.
+  - `data.yml` : les mises en cours par joueur (`on-horses`), remboursées au démarrage après un arrêt brutal, comme les tapis du poker ; un arrêt normal les rembourse tout de suite.
 - **Top « Plus gros gains »** : `win(p, brut, mise, "course de chevaux")`, et `BigWins.gameName` affiche « Course de chevaux ».
-- **PlaceholderAPI** : `%eemicasino_chevaux_prochaine%` (temps avant le départ), `%eemicasino_chevaux_dernier%` (dernier gagnant).
+- **PlaceholderAPI** : `%eemicasino_chevaux_etat%` (paris ouverts, course en cours…), `%eemicasino_chevaux_dernier%` (dernier gagnant).
 - **Admin** (`/casino admin chevaux …`) :
-  - `info` ;
-  - `course` : lance tout de suite ;
-  - `stop` : annule et rembourse ;
-  - `cheval <nom> <stat> <valeur>` ;
+  - `info` : état et liste des chevaux ;
+  - `course` : ferme les paris dans 5 s ;
+  - `annuler` : annule et rembourse ;
+  - `cheval <id> <vitesse|endurance|depart|forme|terrain> <valeur>` ;
   - `reset-historique` ;
-  - `build` : reconstruit l'hippodrome.
+  - `/casino admin build` reconstruit la salle et l'hippodrome.
 - **Config** :
-  - section `chevaux` : `enabled`, `nuit`, `paris-secondes` 75, `retour.*`, `cote-max.*`, `max-bet-couple`, `max-bet-tierce`, `gain-max`, `simulations` 200000, `modele.*` (les constantes du §4) ;
-  - `max-bet.chevaux` 5000.
-- **Pack** : rien dans la v1. Tout est vanilla (chevaux, armures teintes, TextDisplay).
-- **Reconstruction** : l'hippodrome entre dans la signature de construction de la salle (`Layout.BUILD_VERSION` → 7). Au redémarrage de l'installation, la salle et l'hippodrome sont reposés, la salle d'abord, puis le passage du portail.
+  - section `chevaux` : `enabled`, `paris-secondes` 75, `simulations` 200000, `gain-max` 500000, `photo-finish` 0.05, `retour.*`, `cote-max.*`, `modele.*` facultatif (les constantes du §4) ;
+  - `max-bet.chevaux` 5000, `max-bet.chevaux-couple` 2000, `max-bet.chevaux-tierce` 500 (défauts du code si absents du config du serveur).
+- **Pack** : fonds des deux menus et icônes (voir §7). Les chevaux, jockeys et stalles sont vanilla.
+- **Reconstruction** : `chevaux.enabled` entre dans la signature de construction de la salle. Au redémarrage de l'installation, la salle puis l'hippodrome sont reposés (passage du portail compris) ; 60 chunks de l'hippodrome passent en forceload. Limites : barrières invisibles derrière la forêt.
+- **Portée d'affichage** : les Mannequin (catégorie « other ») ne sont suivis qu'à 64 blocs dans `spigot.yml` : à monter à 128 pour le monde `casino` (`world-settings: casino: entity-tracking-range: other: 128`), sinon les jockeys peuvent disparaître vus des gradins.
 
-## 9. Questions pour Esteban
+## 9. Réponses d'Esteban (03/12)
 
-1. **Nocturne** (nuit fixe, pylônes allumés) ou **jour** ?
-2. **Paris** : les 4 types (gagnant, placé, couplé, tiercé), ou seulement gagnant et placé pour commencer ?
-3. **Menu des paris** : coffre classique dans la v1, ou fond dessiné comme les autres menus du casino ? Le fond dessiné oblige à republier le pack global.
-4. **Noms** des 16 chevaux : ceux du §3, ou tu en proposes (références du serveur bienvenues) ?
-5. **Cycle** : 75 s de paris pour 32 s de course, ça te va ?
+1. **Jour** (pas de nocturne).
+2. **Paris** : les 4 types (« ce qui te semble le plus fun »).
+3. **Menus** : fonds dessinés, pack à republier.
+4. **Noms** : la liste du §3 reste.
+5. **Cycle** : 75 s de paris, oui.
 
 Vue depuis les gradins, calculée : depuis le rang du haut (œil en y 110,6, z 39), la ligne de vue vers la ligne droite opposée passe sous le bord du toit (y 113 en z 57). Elle passe aussi juste sous le lambrequin pour le bas du grand écran.
 

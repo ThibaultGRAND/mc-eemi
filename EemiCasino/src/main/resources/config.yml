@@ -38,6 +38,10 @@ max-bet:
   videopoker: 5000
   roue: 5000
   plinko: 5000
+  # course de chevaux : gagnant et place / couple / tierce
+  chevaux: 5000
+  chevaux-couple: 2000
+  chevaux-tierce: 500
 
 # Modeles 3D du pack de textures EEMICRAFT : cylindre de roulette qui tourne, cartes posees sur les tables de
 # blackjack, grande roue, plinko, vraies cartes dans les menus. A activer SEULEMENT une fois le pack avec les
@@ -94,3 +98,28 @@ dealer:
 
 # Statut envoye a EemiCore (/eemi status) pour la boussole
 eemicore-id: casino
+
+# Hippodrome (course de chevaux, voir CHEVAUX.md) : au sud de la salle, par le portail. Une course toutes les ~2 min.
+chevaux:
+  enabled: true
+  # duree des paris avant chaque course (secondes)
+  paris-secondes: 75
+  # courses simulees pour calculer les cotes (hors du fil principal)
+  simulations: 200000
+  # gain maximal par pari (mise non comprise)
+  gain-max: 500000
+  # total misable par joueur et par course = max-bet x ce nombre (gagnant+place, couple, tierce comptes a part)
+  paris-max-par-course: 3
+  # ecart (s) entre le 1er et le 2e sous lequel on fait un photo-finish
+  photo-finish: 0.05
+  # part des mises rendue aux joueurs en moyenne, par type de pari (cotes calculees sur la proba prudente)
+  retour:
+    gagnant: 0.97
+    place: 0.96
+    couple: 0.96
+    tierce: 0.93
+  cote-max:
+    gagnant: 150
+    place: 25
+    couple: 500
+    tierce: 2000

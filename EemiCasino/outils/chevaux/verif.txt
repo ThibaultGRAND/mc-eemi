@@ -1,0 +1,4 @@
+couple retour apparent moyen 95.6 %, re-mesuré 95.2 %, max re-mesuré 97.4 %
+tierce retour apparent moyen 90.0 %, re-mesuré 88.4 %, max re-mesuré 97.4 %
+couple retour apparent moyen 95.8 %, re-mesuré 95.3 %, max re-mesuré 97.7 %
+tierce retour apparent moyen 90.3 %, re-mesuré 87.6 %, max re-mesuré 91.2 %

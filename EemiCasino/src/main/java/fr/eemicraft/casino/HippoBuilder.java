@@ -30,6 +30,8 @@ final class HippoBuilder {
     static final int XS = 32, ZC = 84, RI = 18, RO = 27;
     /** Ligne d'arrivee (x) sur la ligne droite nord. */
     static final int FINISH_X = 12;
+    /** Rond des vainqueurs (le gagnant y est amene apres la course). */
+    static final int WIN_X = 40, WIN_Z = 54;
     static final int X1 = -72, X2 = 71, Z1 = 32, Z2 = 124;
     /** Allees des gradins (escaliers). */
     static final int[] AISLES = {-24, -12, 0, 12, 24};
@@ -73,6 +75,7 @@ final class HippoBuilder {
         lights();
         forest();
         portal();
+        bounds();
         Stairs.fix(s, X1, F, Z1, X2, F + 25, Z2);
         Connect.fix(s, X1, F, Z1, X2, F + 25, Z2);
         cells = s.flush();
@@ -513,15 +516,15 @@ final class HippoBuilder {
 
     private void winners() {
         // rond des vainqueurs entre la tribune et le paddock, au bord de la piste
-        int cx = 41, cz = 56;
+        int cx = WIN_X, cz = WIN_Z;
         for (int x = cx - 3; x <= cx + 3; x++)
             for (int z = cz - 3; z <= cz + 3; z++) {
                 double d = Math.hypot(x - cx, z - cz);
-                if (d <= 1.5) set(x, F, z, GOLD);
-                else if (d <= 2.6) set(x, F, z, SQ);
-                else if (d <= 3.4) set(x, F + 1, z, Noise.hash(3, x, 0, z) < 0.5 ? "minecraft:red_tulip" : "minecraft:white_tulip");
+                if (d <= 1.0) set(x, F, z, GOLD);
+                else if (d <= 1.9) set(x, F, z, SQ);
+                else if (d <= 2.6) set(x, F + 1, z, Noise.hash(3, x, 0, z) < 0.5 ? "minecraft:red_tulip" : "minecraft:white_tulip");
             }
-        for (int[] c : new int[][]{{cx - 3, cz - 3}, {cx + 3, cz - 3}, {cx - 3, cz + 3}, {cx + 3, cz + 3}}) {
+        for (int[] c : new int[][]{{cx - 2, cz - 2}, {cx + 2, cz - 2}, {cx - 2, cz + 2}, {cx + 2, cz + 2}}) {
             set(c[0], F + 1, c[1], "minecraft:chiseled_quartz_block");
             set(c[0], F + 2, c[1], "minecraft:lantern");
         }
@@ -660,6 +663,17 @@ final class HippoBuilder {
     // ------------------------------------------------------------------ portail du casino
 
     /** Le portail sud de la salle devient un vrai passage vers la salle des paris (vitres noires retirees). */
+    /** Limites : barrieres invisibles derriere la foret (bords de la boite) et au nord hors de la salle (z 32, |x| > 32). */
+    private void bounds() {
+        for (int x = X1; x <= X2; x++)
+            for (int z = Z1; z <= Z2; z++) {
+                boolean edge = x == X1 || x == X2 || z == Z2 || z == Z1 && Math.abs(x) > 32;
+                if (!edge) continue;
+                for (int y = F - 2; y <= F + 24; y++)
+                    if (B.isAir(s.get(x, y, z))) set(x, y, z, "minecraft:barrier");
+            }
+    }
+
     private void portal() {
         for (int x = -2; x <= 2; x++)
             for (int z = 30; z <= 33; z++)

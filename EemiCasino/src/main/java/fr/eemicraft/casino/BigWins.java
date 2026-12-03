@@ -207,6 +207,7 @@ final class BigWins {
             case "video poker" -> "Vidéo poker";
             case "roue de la fortune" -> "Roue de la fortune";
             case "plinko" -> "Plinko";
+            case "course de chevaux" -> "Course de chevaux";
             case "poker" -> "Texas Hold'em";
             case "?" -> "?";
             default -> g.isEmpty() ? "?" : Character.toUpperCase(g.charAt(0)) + g.substring(1);

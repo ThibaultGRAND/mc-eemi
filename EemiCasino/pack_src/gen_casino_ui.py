@@ -226,6 +226,21 @@ def ic_star():
     return img
 
 
+def ic_horseshoe():
+    img, d = canvas()
+    # fer a cheval dore, ouverture en haut, 7 clous
+    for r, col in ((48, GOLD_D), (44, GOLD)):
+        d.arc([64 - r, 70 - r, 64 + r, 70 + r], 140, 400, fill=col, width=22 if r == 48 else 16)
+    d.rectangle([16, 30, 38, 64], fill=GOLD)
+    d.rectangle([90, 30, 112, 64], fill=GOLD)
+    d.rectangle([14, 22, 40, 34], fill=GOLD_D)
+    d.rectangle([88, 22, 114, 34], fill=GOLD_D)
+    for k in range(7):
+        a = math.radians(160 + k * 36.7)
+        disc(d, 64 + 44 * math.cos(a), 70 + 44 * math.sin(a), 4, (90, 60, 10, 255))
+    return img
+
+
 def ic_octagon():
     img, d = canvas()
     pts = [(64 + 56 * math.cos(math.radians(22.5 + k * 45)), 64 + 56 * math.sin(math.radians(22.5 + k * 45))) for k in range(8)]
@@ -642,6 +657,12 @@ def make_icons():
     icons["jeu_poker"] = ic_poker()
     icons["jeu_roue"] = from_texture("fortune")
     icons["jeu_plinko"] = from_texture("plinko", (40, 0, 472, 512))
+    # course de chevaux (Hippodrome.java)
+    icons["jeu_chevaux"] = ic_horseshoe()
+    icons["ch_gagnant"] = text_badge("1er", (30, 120, 50, 255), WHITE, GOLD, 56)
+    icons["ch_place"] = text_badge("TOP3", (30, 90, 160, 255), WHITE, GOLD, 46)
+    icons["ch_couple"] = text_badge("1-2", (140, 50, 160, 255), WHITE, GOLD, 52)
+    icons["ch_tierce"] = text_badge("1-2-3", (200, 120, 20, 255), WHITE, GOLD, 44)
     for name, im in icons.items():
         if im.size != (16, 16):
             im = im.resize((32, 32), Image.LANCZOS)
@@ -656,14 +677,14 @@ def make_icons():
 
 # ordre = index du caractere (U+E101 + i), identique a Gui.java
 BACKGROUNDS = ["main", "slots", "blackjack", "roulette", "roulette-plein", "videopoker", "fortune", "plinko",
-               "cashier", "shop", "top", "pokerlist", "poker-buyin", "poker"]
+               "cashier", "shop", "top", "pokerlist", "poker-buyin", "poker", "chevaux", "chevaux-fiche"]
 
 THEMES = {"red": ((96, 14, 26), (46, 6, 14)), "felt": ((18, 104, 54), (8, 58, 30)), "blue": ((22, 40, 100), (8, 16, 52)),
           "purple": ((60, 22, 92), (26, 8, 46)), "wood": ((92, 52, 26), (48, 26, 12))}
 
 R = lambda a, b: list(range(a, b + 1))
 SPECS = {
-    "main": (5, "red", [4, 10, 12, 14, 16, 20, 22, 24, 28, 30, 32, 34, 40], []),
+    "main": (5, "red", [4, 10, 12, 14, 16, 20, 22, 24, 28, 30, 32, 34, 38, 40, 42], []),
     "slots": (5, "red", [9, 17, 27, 29, 31, 33, 35] + R(37, 43), [("screen", 1, 0, 7, 2), ("reels", 2, 0, 2, 2), ("reels", 4, 0, 4, 2), ("reels", 6, 0, 6, 2),
                                                                   ("strip", 1, 4, 7, 4)]),
     "blackjack": (6, "felt", [0] + R(2, 8) + [13, 18] + R(20, 26) + [27] + R(29, 35) + [36] + R(37, 44) + [45, 46, 47, 48, 50, 51, 52, 53],
@@ -678,6 +699,9 @@ SPECS = {
     "top": (4, "red", [4, 12, 14] + R(19, 25) + [31], [("zone", 1, 2, 7, 2)]),
     "pokerlist": (3, "felt", [11, 13, 15, 22], []),
     "poker-buyin": (3, "felt", [4, 11, 13, 15, 22], []),
+    "chevaux": (6, "felt", [4] + R(9, 17) + [19, 21, 23, 25, 29, 31, 33] + R(37, 43) + [45, 47, 49, 53],
+                [("zone", 0, 1, 7, 1), ("strip", 1, 4, 7, 4)]),
+    "chevaux-fiche": (5, "felt", [4] + R(19, 25) + [29, 30, 31, 40], [("zone", 1, 2, 7, 3)]),
     "poker": (6, "felt", [1, 2, 3, 5, 6, 7, 10, 11, 12, 14, 15, 16, 4, 13] + R(20, 24) + [30, 31, 32, 36, 40] + R(45, 53),
               [("zone", 2, 2, 6, 2), ("strip", 0, 5, 8, 5)]),
 }
