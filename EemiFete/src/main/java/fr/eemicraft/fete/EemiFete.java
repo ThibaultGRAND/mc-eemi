@@ -1230,11 +1230,32 @@ public final class EemiFete extends JavaPlugin implements Listener {
         if (!p.performCommand(getConfig().getString("lobby-command", "lobby"))) p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
     }
 
-    /** Passe à l'autre tycoon (resto) : retour au lobby (on ne rejoint un tycoon que depuis le lobby), puis {@code eemi join} (groupe, maintenance, bêta). */
-    void switchTycoon(Player p) {
+    /** Les 3 tycoons, dans l'ordre du menu « Changer de tycoon » (même liste dans EemiResto, EemiFete, EemiStudio). */
+    static final String[][] TYCOONS = {
+        {"resto", "CAKE", "&6Tycoon resto", "&7Ton restaurant : plats, tapis, renaissances"},
+        {"fete", "FIREWORK_ROCKET", "&dTycoon fête foraine", "&7Ton parc : manèges, stands, tickets"},
+        {"studio", "COMMAND_BLOCK", "&bTycoon studio", "&7Ton studio : postes, jeux sortis, pixels"}};
+    static final String HERE_TYCOON = "fete";
+
+    /** Menu « Changer de tycoon » : les 3 tycoons, celui où l'on est marqué « Tu y es ». */
+    void openTycoons(Player p) {
+        U.Gui g = new U.Gui(27, "&8Changer de tycoon");
+        int[] sl = {11, 13, 15};
+        for (int k = 0; k < TYCOONS.length; k++) {
+            String[] t = TYCOONS[k];
+            Material m = Material.valueOf(t[1]);
+            if (t[0].equals(HERE_TYCOON)) g.set(sl[k], U.item(m, t[2], List.of(t[3], "", "&aTu y es déjà"), true), null);
+            else g.set(sl[k], U.item(m, t[2], List.of(t[3], "", "&eClic : y aller", "&8(retour au lobby puis départ)"), false), c -> switchTycoon(p, t[0]));
+        }
+        g.set(22, U.item(Material.ARROW, "&7Retour", List.of(), false), c -> openMain(p));
+        p.openInventory(g.inv);
+    }
+
+    /** Passe à un autre tycoon : retour au lobby (on ne rejoint un tycoon que depuis le lobby), puis {@code eemi join} (groupe, maintenance, bêta). */
+    void switchTycoon(Player p, String game) {
         goLobby(p);
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            if (p.isOnline() && !inWorld(p)) p.performCommand("eemi join " + getConfig().getString("switch-to", "resto"));
+            if (p.isOnline() && !inWorld(p)) p.performCommand("eemi join " + game);
         }, 20L);
     }
 
@@ -1298,7 +1319,7 @@ public final class EemiFete extends JavaPlugin implements Listener {
         g.set(12, U.item(Material.BOOK, "&d&lObjets perdus de la fête", List.of("&75 objets cachés dans la fête", "&7+10 % de tickets pour chacun trouvé"), false), c -> openSecrets(p));
         g.set(13, U.item(Material.SPYGLASS, "&bVisiter un parc", List.of("&7Va voir ce que font les autres"), false), c -> openVisit(p));
         g.set(15, U.item(Material.GOLD_INGOT, "&6Classement", List.of("&7Les parcs qui ont vendu le plus de tickets"), false), c -> openTop(p));
-        g.set(14, U.item(Material.CAKE, "&6Changer de tycoon", List.of("&7Aller au &6Tycoon resto", "&7sans repasser par le lobby"), false), c -> switchTycoon(p));
+        g.set(14, U.item(Material.ENDER_PEARL, "&eChanger de tycoon", List.of("&7Resto, fête foraine ou studio", "&7Choisis où aller"), false), c -> openTycoons(p));
         g.set(16, U.item(Material.RED_BED, "&cRetour au lobby", List.of(), false), c -> goLobby(p));
         p.openInventory(g.inv);
     }

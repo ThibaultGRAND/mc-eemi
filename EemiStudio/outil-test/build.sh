@@ -21,7 +21,7 @@ done
 OUT=target/classes
 rm -rf target; mkdir -p "$OUT"
 "$JDK/javac" --release 21 -encoding UTF-8 -nowarn -Xlint:none -cp "${CP#;}" -d "$OUT" $(find src/main/java -name '*.java')
-cp src/main/resources/config.yml "$OUT/"
+cp -r src/main/resources/. "$OUT/"
 sed "s/\${project.version}/$VER/" src/main/resources/plugin.yml > "$OUT/plugin.yml"
 "$JDK/jar" --create --file "target/EemiStudio-$VER.jar" -C "$OUT" .
 echo "target/EemiStudio-$VER.jar"
