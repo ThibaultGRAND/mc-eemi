@@ -69,7 +69,12 @@ final class Staff {
                 seated.add(m);
             } else if ("canape".equals(s.part.tag) && streamer == null) {
                 streamer = person(seatLoc(s), null);
-                if (streamer != null && show.boardAt(s, streamer)) streamer.setRotation(yaw(180), 0f);
+                if (streamer != null && show.boardAt(s, streamer)) {
+                    streamer.setRotation(yaw(180), 0f);
+                    // le streamer est assis au milieu du canapé : un clic sur lui compte comme un clic sur le canapé
+                    streamer.addScoreboardTag("studio_streamer");
+                    streamer.addScoreboardTag(pl.parcelTag(parcel));
+                }
                 else if (streamer != null) {
                     streamer.remove();
                     streamer = null;
@@ -89,7 +94,7 @@ final class Staff {
                 if (p.tag instanceof String id) {
                     String egg = switch (id) {
                         case "frigo" -> "flacon";
-                        case "canape" -> d.rebirths >= 1 ? "canape" : null;
+                        case "canape" -> "canape";
                         case "ecran_anass" -> "chatgpt";
                         default -> null;
                     };

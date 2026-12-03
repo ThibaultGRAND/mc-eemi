@@ -202,7 +202,7 @@ Mécanique commune (`Defs.SECRETS`, `EemiStudio.discover`) :
 | La chandelle de Mathilde | Bougie sur le comptoir du hall, allumée du vendredi 18 h au samedi 19 h (heure de Paris). Clic quand elle brille. « Chabbat shalom ! » | « Le vendredi soir, une petite flamme s'allume sur le comptoir du hall. » |
 | Le costume du frère d'Esteban | Toutes les 15 s, 20 % de chances que l'acteur de motion capture enfile une tête de renard pour 40 s. Clic sur l'acteur pendant qu'il la porte. | « L'acteur de motion capture emprunte parfois un costume très… poilu. » |
 | Le petit flacon de Julian | Clic sur le frigo du coin détente : 15 % de chances par ouverture (une ouverture toutes les 1,5 s), garanti à la 5e ouverture (`flacon-max`). | « Julian range un petit flacon brun au frigo. Il dit que ça l'aide à se détendre. » |
-| Le canapé de Paloma | Après le 1er jeu sorti, le canapé du plateau de stream porte une tache ; clic dessus. « Julian était passé la veille. On ne dira rien. » | « Le canapé du plateau de stream a connu des soirées difficiles. » |
+| Le canapé de Paloma | Après le 1er jeu sorti, le canapé du plateau de stream porte une tache ; clic dessus (ou sur le streamer assis au milieu ; avant le 1er jeu, un message dit de revenir plus tard). « Julian était passé la veille. On ne dira rien. » | « Le canapé du plateau de stream a connu des soirées difficiles. » |
 | Le ChatGPT d'Anass | 3 clics en 10 s sur Anass ou sur son écran. | « Un dev ne code jamais sans son assistant. Regarde par-dessus son épaule. » |
 
 Réglages : section `secrets` du config (`flacon-chance`, `flacon-max`, `renard-chance`, `renard-seconds`, `chandelle-toujours` pour tester la chandelle hors du vendredi).

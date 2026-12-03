@@ -1410,6 +1410,7 @@ public final class EemiStudio extends JavaPlugin implements Listener {
         for (String tg : tags) if (tg.startsWith(Staff.EGG)) egg = tg.substring(Staff.EGG.length());
         if (tags.contains("studio_acteur")) egg = "renard";
         if (tags.contains("studio_anass")) egg = "chatgpt";
+        if (tags.contains("studio_streamer")) egg = "canape";
         if (egg == null) return false;
         int i = -1;
         for (String tg : tags) {
@@ -1470,7 +1471,10 @@ public final class EemiStudio extends JavaPlugin implements Listener {
                     default -> "&7Encore un effort, c'est tout au fond du frigo…";
                 }));
             }
-            case "canape" -> discover(o, "canape");
+            case "canape" -> {
+                if (o.rebirths >= 1) discover(o, "canape");
+                else if (cooldown(p, 3000)) p.sendActionBar(U.c("&7Un canapé tout propre… pour l'instant. Reviens après la sortie de ton premier jeu."));
+            }
             case "chandelle" -> {
                 if (st != null && st.candleLit()) discover(o, "chandelle");
                 else if (cooldown(p, 3000)) p.sendActionBar(U.c("&7Une chandelle éteinte. Elle attend peut-être un soir particulier."));
