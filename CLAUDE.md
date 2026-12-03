@@ -1337,6 +1337,7 @@ Communs : choix de Thibault (29/10) d'après les TNT Games d'Hypixel, modèle Pi
 
 ## EemiResto (Tycoon restaurant, carte #115)
 
+- **1.2.2 déposée le 03/12, PAS ENCORE INSTALLÉE** (`a_deposer/EemiResto-1.2.2.jar`, demande d'Esteban : « quand tu modifies le sol la plaque d'or disparaît ») : le « Parquet de la salle » (acheté après le comptoir) et la dalle de départ recouvraient la dalle d'or de la caisse (12, 15), vérifié hors serveur en posant chaque achat. La dalle d'or est maintenant reposée après tous les achats (`Draw.parcel`). `Draw.PARC_VERSION` (2) entre dans la signature des parcs : au redémarrage, chaque parc est redessiné (sans reposer la rue), la dalle revient chez ceux qui l'avaient perdue. La fête n'a pas ce défaut (aucun achat ne touche la case de la caisse en 20, 5).
 - **1.2.1 installée le 03/12** (redémarrage 09:29 sans erreur, `a_deposer_installes/`, avec EemiFete 0.4.5 ; pas vue en jeu) : bouton « Changer de tycoon » (fusée, case 12 du menu `/resto`) → lobby puis `eemi join fete` ; indices et répliques des plats secrets coupés en lignes de 34 caractères dans la collection, réplique d'un plat secret vendu sur sa propre ligne du chat.
 - **1.2.0 installée** le 26/11 (`a_deposer_installes/EemiResto-1.2.0.jar`, carte #144, demande de Rémi ; redémarrage 11:17 sans erreur) : `/resto nom <nom>` (alias `renommer`, `name`) donne un nom au restaurant, affiché sur l'arche (« Nom » + « de Pseudo »), l'enseigne, `/resto visiter` et le classement (lore « Patron : … ») ; `/resto nom reset` = retour à « Chez Pseudo ». 2-24 caractères (lettres avec accents, chiffres, espace, ' & . ! -), codes couleur retirés, 1re lettre en majuscule, mots interdits (admin, modo, staff, eemicraft, serveur, owner, op), nom unique, 60 s entre deux changements. Admin : `/resto admin nom <joueur> <nom|reset>` (sans délai ni filtre). Fiche joueur : clé `resto-name`. Astuce donnée à la réclamation. Pas testé en jeu.
 - **Avant** : 1.1.0 (en `.jar.old`, carte #133), redémarrage 10:23 sans erreur : renaissance = `eemi reward win` + `eemi give` 250 pièces + 300 xp (`renaissance.coins` / `renaissance.xp`, défauts du code tant que le config serveur ne les a pas) ; l'ancienne `rewards.rebirth-coins` (75) n'est plus lue.
@@ -1433,6 +1434,27 @@ Communs : choix de Thibault (29/10) d'après les TNT Games d'Hypixel, modèle Pi
 - Construction de l'allée au premier démarrage : environ 1 million de blocs à 8 ms/tick.
 - Popups de tickets et feux d'artifice.
 - Bêta par EemiDroits.
+
+## Tycoon Studio de jeux vidéo (EemiStudio)
+
+**État**
+- **EemiStudio 0.1.0 compilé le 03/12, PAS installé** (demande d'Esteban : 3e Tycoon). Jar `a_deposer/EemiStudio-0.1.0.jar` + pack `a_deposer/StudioPack.zip` (SHA-1 `3522e88d1182c703329cf1bfbb63bce3edfb4b77`, 0 erreur à `verifier_pack.py`). Conception, économie, objets cachés, aperçus : `EemiStudio/CONCEPTION.md`. Rien vu en jeu.
+- À faire pour l'installer (Esteban dépose par le panel) : jar dans `/plugins` ; `StudioPack.zip` à la racine `/` puis `publish_server_file_to_webhosting` vers `/httpdocs/pack/StudioPack.zip`, SHA-1 vérifié en le retéléchargeant, puis `pack.enabled: true` + `pack.sha1` dans `/plugins/EemiStudio/config.yml` (créé au 1er démarrage) et `/studio admin reload` ; EemiCore `games.studio` (« &bTycoon studio », COMMAND_BLOCK, join `studio`, join-aliases `gamedev`, spectate vide, worlds `[studio]`, min 1, max 20) + `eemi reload` + `droits reload` ; boussole `DeluxeHub/menus/tycoon.yml` case libre (`[COMMAND] eemi join studio`, « NOUVEAU » daté) + `deluxehub reload` ; monde `studio` dans AuraSkills `disabled_worlds`, mondes désactivés de DeluxeHub, disable-condition TAB ; EemiAdmin `blocked-commands` `studio`, `gamedev` ; bêta d'abord : `/droits jeu studio beta`.
+
+**Fonctionnement**
+- Source `EemiStudio/` (moteur repris de la fête : `Geo`, `Plan`/`Placer`, `Ride`/`Show`, `PData`, `U`, `Econ`). Monde `studio` créé par le plugin (vide, crépuscule fixe 13500), avenue « Campus du numérique », place centrale « Place de l'EEMI », 10 lots de 48 × 48. `/studio` (alias `/gamedev`) `menu|aller|visiter <joueur>|top|nom <nom>|jeu <nom>|quitter` ; admin `eemistudio.admin` : `reload|info [joueur]|reset <joueur> [garder]|nom|give|acheter <joueur> <n|tout>|build [maintenant]|secret <joueur> <id>`.
+- Jeu : on réclame un lot sous le portail, on part d'un garage (PC du stagiaire) ; 33 achats (`Defs.PURCHASES`), 15 postes producteurs, chaîne tests → build → packaging → borne (multiplicateurs), PC plus puissants (cycles -15 %). Monnaie « pixels ▣ » ; encaisser sur la dalle d'or de la borne de vente. ≈ 3 h 20 pour le 1er studio (TestEcon). Renaissance = **sortir le jeu** : nom par `/studio jeu <nom>` (sinon titre au hasard), boîte du jeu sur le mur du hall, +50 % de pixels, prix +25 %, `eemi reward studio win` + 250 pièces + 300 xp. Classement par jeux sortis puis pixels gagnés. Menu : boutons « Tycoon resto » (case 14) et « Tycoon fête foraine » (case 22).
+- Objets : `Props.rides` = modèles 3D du StudioPack en ItemDisplay (repli en BlockDisplay sans le pack), paquets de code qui circulent au plafond (retour caché sous le sol), pales de ventilation qui tournent. Personnages (`Staff.java`) : employés Mannequin assis à leur bureau (Anass au pôle moteur), testeurs, ingénieur du son, streamer, acteur de motion capture, clients à la borne. Animé seulement près d'un joueur (`show-distance` 80, `max-shows` 6).
+- 5 objets cachés (références d'Esteban, Mathilde et Julian d'accord), chacun trouvable **une seule fois** : chandelle de Mathilde (comptoir du hall, vendredi 18 h → samedi 19 h, Paris), costume de renard du frère de l'autre Esteban (acteur de mocap), petit flacon de Julian (frigo, 5 %), canapé de Paloma (après le 1er jeu sorti), ChatGPT d'Anass (3 clics en 10 s). Détails : `CONCEPTION.md`.
+- Pack séparé `studio:` (UUID fixe), envoyé seulement dans le monde `studio`, comme FetePack. Généré par `outil-test/GenPack.java` (`bash outil-test/essais.sh pack`).
+- Compilation sans Maven (Maven et le JDK du dossier temporaire des sessions étaient vidés le 03/12) : `bash outil-test/build.sh` (variable `JDK` = dossier `bin` d'un JDK 21+). Outils : `essais.sh show` (168 432 coins, écart 0), `econ`, `pack`, `apercus <dossier>` (`apercus/*.png`, dont `modeles_pack.png`).
+
+**Pièges**
+- Mélange local du studio complet 22 % (cible du skill < 15) : il vient du rythme poteaux / vitrage des façades, pas de variantes au hasard ; pan plat max 28 (pilastres tous les 8).
+- Glyphe ▣ non vu en jeu (police unifont du client).
+
+**À vérifier en jeu**
+- Construction de l'avenue (≈ 1 M blocs), employés assis et tournés vers l'écran, tête de renard à la bonne hauteur, clients, chandelle, charge des ItemDisplay (≈ 600 par studio complet animé), les 5 objets cachés.
 
 # Modes persistants et en développement
 

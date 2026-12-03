@@ -34,12 +34,13 @@ public final class TestRender {
                 Draw.parcel(s, g, i, new Draw.State(upto[i] > 0, b, upto[i] > 0 && upto[i] < n ? List.of(0, 1) : List.of(), upto[i] == n));
             }
             dump(s, w, null, Integer.MAX_VALUE);
-            for (int i = 0; i < g.parcels; i++) if (upto[i] > 0) props(w, g, i, Draw.props(first(upto[i]), i * 1.3));
+            for (int i = 0; i < g.parcels; i++) if (upto[i] > 0) props(w, g, i, boxes(first(upto[i]), i * 1.3, Integer.MAX_VALUE));
         }
         System.out.println("campus : " + (System.currentTimeMillis() - t0) + " ms, " + s.count() + " blocs");
         System.out.println(Check.run(s));
         SchemWriter.write(s, new File(out, "campus.schem"));
 
+        planche(new File(out, "modeles.txt"));
         // un studio complet (lot 0 + un bout d'avenue), avec et sans toit, et une animation
         Set<String> all = first(n);
         File anim = new File(out, "anim");
@@ -50,12 +51,12 @@ public final class TestRender {
             int[] bx = g.box(0);
             try (BufferedWriter w = new BufferedWriter(new FileWriter(new File(anim, String.format("parc_%02d.txt", f))))) {
                 dump(one, w, new int[]{bx[0], bx[1], bx[2], bx[3]}, Defs.CEIL - 1);
-                props(w, g, 0, sansToit(Draw.props(all, f * 0.4)));
+                props(w, g, 0, boxes(all, f * 0.4, Defs.CEIL));
             }
             if (f == 0) {
                 try (BufferedWriter w = new BufferedWriter(new FileWriter(new File(out, "studio_complet.txt")))) {
                     dump(one, w, null, Integer.MAX_VALUE);
-                    props(w, g, 0, Draw.props(all, 0));
+                    props(w, g, 0, boxes(all, 0, Integer.MAX_VALUE));
                 }
                 SchemWriter.write(one, new File(out, "studio_complet.schem"));
                 System.out.println("studio complet : " + Check.run(one));
@@ -69,14 +70,24 @@ public final class TestRender {
             Draw.parcel(one, g, 0, new Draw.State(true, b, List.of(0, 1), stages[k] == n));
             try (BufferedWriter w = new BufferedWriter(new FileWriter(new File(out, "etape_" + k + ".txt")))) {
                 dump(one, w, null, Defs.CEIL - 1);
-                props(w, g, 0, sansToit(Draw.props(b, 0)));
+                props(w, g, 0, boxes(b, 0, Defs.CEIL));
             }
         }
     }
 
-    /** Objets sous le plafond seulement (vues sans toit). */
-    static List<Draw.Prop> sansToit(List<Draw.Prop> l) {
-        return l.stream().filter(p -> p.y() < Defs.CEIL).toList();
+    /** Jeux sortis de la maquette (3 boîtes sur le mur du hall). */
+    static final List<Integer> GAMES = List.of(0xFF3FD0, 0x35E0FF, 0xFFD23F);
+
+    /** Objets du studio (modèles du pack) à l'instant t, sous yMax seulement (vues sans toit). */
+    static List<Ride.Box> boxes(Set<String> b, double t, double yMax) {
+        List<Ride.Box> out = new java.util.ArrayList<>();
+        for (Ride r : Props.rides(b, GAMES, 1))
+            for (Ride.Box x : r.boxes(t, true)) {
+                double lo = 1e9;
+                for (double[] c : x.corners()) lo = Math.min(lo, c[1]);
+                if (lo < yMax) out.add(x);
+            }
+        return out;
     }
 
     static Set<String> first(int k) {
@@ -85,14 +96,32 @@ public final class TestRender {
         return b;
     }
 
-    static void props(BufferedWriter w, Geo g, int parcel, List<Draw.Prop> l) throws Exception {
-        for (Draw.Prop p : l) {
-            StringBuilder sb = new StringBuilder("box ").append(p.color()).append(' ').append(p.glow() ? 1 : 0);
-            for (int i = 0; i < 8; i++) {
-                double u = p.u() + ((i & 1) != 0 ? p.du() : 0), y = p.y() + ((i & 2) != 0 ? p.dy() : 0), v = p.v() + ((i & 4) != 0 ? p.dv() : 0);
-                sb.append(' ').append(String.format(java.util.Locale.ROOT, "%.3f %.3f %.3f", g.wxd(parcel, u, v), y, g.wzd(parcel, u, v)));
-            }
+    static void props(BufferedWriter w, Geo g, int parcel, List<Ride.Box> l) throws Exception {
+        for (Ride.Box p : l) {
+            StringBuilder sb = new StringBuilder("box ").append(p.state()).append(' ').append(p.glow() ? 1 : 0);
+            for (double[] c : p.corners())
+                sb.append(' ').append(String.format(java.util.Locale.ROOT, "%.3f %.3f %.3f", g.wxd(parcel, c[0], c[2]), c[1], g.wzd(parcel, c[0], c[2])));
             w.write(sb.append('\n').toString());
+        }
+    }
+
+    /** Planche des modèles du pack : une case par modèle sur un sol clair (aperçu apercus/modeles_pack.png). */
+    static void planche(File f) throws Exception {
+        try (BufferedWriter w = new BufferedWriter(new FileWriter(f))) {
+            int k = 0, cols = 8;
+            for (String id : Models.MODELS.keySet()) {
+                int cx = (k % cols) * 4, cz = (k / cols) * 4;
+                k++;
+                for (int x = cx; x < cx + 3; x++) for (int z = cz; z < cz + 3; z++) w.write(x + " 63 " + z + " minecraft:smooth_quartz\n");
+                Ride r = new Ride(id);
+                double sc = id.equals("baie") || id.equals("frigo") || id.equals("arcade") || id.equals("ring_light") ? 1.2 : id.startsWith("ecran") ? 1.6 : 1.6;
+                r.part(id, cx + 1.5, 64 + sc / 2, cz + 1.5, Ride.Axis.Y, Ride.fixed()).model(0, 0, 0, sc, 180, id, Models.tinted(id) ? 0xFF3FD0 : -1);
+                for (Ride.Box x : r.boxes(0, true)) {
+                    StringBuilder sb = new StringBuilder("box ").append(x.state()).append(' ').append(x.glow() ? 1 : 0);
+                    for (double[] c : x.corners()) sb.append(' ').append(String.format(java.util.Locale.ROOT, "%.3f %.3f %.3f", c[0], c[1], c[2]));
+                    w.write(sb.append('\n').toString());
+                }
+            }
         }
     }
 

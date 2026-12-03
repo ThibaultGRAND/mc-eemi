@@ -399,7 +399,7 @@ public final class EemiResto extends JavaPlugin implements Listener {
 
     String sig(int i) {
         Draw.State s = state(i);
-        return Draw.VERSION + "|" + s.claimed() + "|" + (s.bought() == null ? "" : String.join(",", s.bought())) + "|" + s.slots() + "|" + s.complete();
+        return Draw.VERSION + "." + Draw.PARC_VERSION + "|" + s.claimed() + "|" + (s.bought() == null ? "" : String.join(",", s.bought())) + "|" + s.slots() + "|" + s.complete();
     }
 
     /** Redessine une parcelle (hors du fil principal) puis pose ce qui a change. */

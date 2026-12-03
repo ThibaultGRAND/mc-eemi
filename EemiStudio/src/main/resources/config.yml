@@ -1,0 +1,78 @@
+# EemiStudio - Tycoon studio de jeux video. Toute cle absente prend la valeur par defaut du code.
+
+# Monde cree par le plugin (generateur vide). Ne PAS le mettre dans un groupe Multiverse-Inventories avec le lobby.
+world: studio
+# Mondes depuis lesquels /studio teleporte (vide = partout ; les admins passent toujours).
+join-from: [lobby]
+# Commande lancee par le joueur pour revenir au lobby.
+lobby-command: lobby
+# Nombre de studios (pair, 2 a 20). Change au redemarrage, et reconstruit toute l'avenue.
+parcels: 10
+# Graine du terrain autour de l'avenue.
+seed: 4242
+# Heure fixe du monde (13500 = crepuscule : neons allumes, facades encore lisibles).
+time: 13500
+# Pose des blocs : millisecondes par tick au maximum.
+build-ms-per-tick: 8
+
+# Objets animes et employes : seulement les studios a moins de show-distance blocs d'un joueur, max-shows a la fois.
+show-distance: 80
+max-shows: 6
+
+employes:
+  enabled: true
+  # Employes assis par studio (un par bureau, testeurs un pouf sur deux, ingenieur du son), plafond.
+  max-per-studio: 40
+  # Skins : les joueurs deja venus sur le serveur (au plus max-skins, tires au hasard) + ces pseudos ;
+  # 1 employe sur 3 garde un des 9 skins par defaut du jeu.
+  max-skins: 40
+  skins: []
+
+# Places assises : hauteur du siege par rapport au point de la chaise.
+rides:
+  enabled: true
+  seat-y: -0.05
+
+# Pack du studio (StudioPack : PC, ecrans, chaises, baies, boites de jeux, neons, objets caches), SEPARE du pack
+# du serveur : envoye en entrant dans le monde du studio, retire en sortant. false = blocs de repli.
+pack:
+  enabled: false
+  url: "https://eemicraft.strator.gg/pack/StudioPack.zip"
+  sha1: ""
+  delay-ticks: 20
+
+# Objets caches : jackpot = N cycles du poste lie (au moins 2 min de revenu), pieces EemiCore a la decouverte,
+# chance du flacon a chaque ouverture du frigo, costume de renard de l'acteur (tirage toutes les 15 s).
+# chandelle-toujours: true allume la chandelle meme hors du vendredi soir (tests).
+secrets:
+  jackpot-cycles: 100
+  coins: 25
+  flacon-chance: 0.05
+  renard-chance: 0.2
+  renard-seconds: 40
+  chandelle-toujours: false
+
+economy:
+  # Premier achat = 25 s de revenu, puis x1,155 par achat (environ 3 h 20 pour finir le premier studio, 33 achats).
+  base-wait: 25
+  growth: 1.155
+  # Gain par jeu sorti (+50 % de pixels) et hausse des prix par jeu sorti (+25 %).
+  rebirth-gain: 0.5
+  rebirth-price: 0.25
+
+offline:
+  # Revenus hors ligne : part du revenu theorique et plafond en heures.
+  factor: 0.4
+  max-hours: 6
+
+rewards:
+  # eemi reward <joueur> studio play toutes les N minutes passees dans le monde du studio.
+  play-minutes: 30
+  # Pieces EemiCore a chaque palier de pixels gagnes (a vie), une fois par palier.
+  milestones-earned: [10000, 1000000, 100000000, 10000000000, 1000000000000]
+  milestones-coins: [20, 30, 40, 50, 75]
+
+# Recompense EemiCore a chaque jeu sorti (en plus de eemi reward <joueur> studio win).
+renaissance:
+  coins: 250
+  xp: 300

@@ -1,0 +1,17 @@
+name: EemiStudio
+version: ${project.version}
+main: fr.eemicraft.studio.EemiStudio
+api-version: '1.21'
+softdepend: [EemiCore]
+description: Tycoon studio de jeux video d'EEMICRAFT - studios, employes, chaine de production, jeux sortis
+
+commands:
+  studio:
+    description: Aller a son studio et ouvrir le menu du tycoon studio de jeux video
+    usage: '/studio [menu|aller|visiter <joueur>|top|nom <nom>|jeu <nom>|quitter]'
+    aliases: [gamedev]
+
+permissions:
+  eemistudio.admin:
+    description: Commandes /studio admin
+    default: op

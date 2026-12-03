@@ -32,10 +32,6 @@ public final class Draw {
     public record State(boolean claimed, Set<String> bought, List<Integer> slots, boolean complete) {
     }
 
-    /** Boîte d'un objet du pack (repère local du lot) : coin min (u, y, v), taille, couleur « #rrggbb » ou bloc, lumineuse. */
-    public record Prop(double u, double y, double v, double du, double dy, double dv, String color, boolean glow) {
-    }
-
     // =================================================================== avenue
 
     public static void street(Sink s, Geo g, long seed) {
@@ -53,7 +49,7 @@ public final class Draw {
         Palette walk = Palette.of(seed + 2, "minecraft:smooth_stone", 50, "minecraft:polished_andesite", 30,
                 "minecraft:light_gray_concrete", 20).period(5);
         Palette plazaP = Palette.of(seed + 3, "minecraft:polished_deepslate", 45, "minecraft:deepslate_tiles", 35,
-                "minecraft:polished_blackstone", 20).period(5);
+                "minecraft:polished_blackstone", 20).period(9);
         int p0 = g.plazaX0, p1 = g.plazaX0 + Geo.PLAZA - 1, pc = g.plazaX0 + Geo.PLAZA / 2;
         int half = Geo.EDGE - 1;
         for (int x = xa; x <= xb; x++) {
@@ -203,9 +199,10 @@ public final class Draw {
 
     // =================================================================== lot d'un joueur
 
-    static final Palette PARVIS = Palette.of(601, "minecraft:polished_deepslate", 50, "minecraft:deepslate_tiles", 30, "minecraft:polished_blackstone", 20).period(5);
-    static final Palette FLOOR_OPEN = Palette.of(602, "minecraft:light_gray_concrete", 70, "minecraft:smooth_stone", 30).period(7);
-    static final Palette ROOF = Palette.of(604, "minecraft:gray_concrete", 65, "minecraft:polished_andesite", 35).period(10);
+    static final Palette PARVIS = Palette.of(601, "minecraft:polished_deepslate", 50, "minecraft:deepslate_tiles", 30, "minecraft:polished_blackstone", 20).period(9);
+    // sol de l'open space et toit d'un seul bloc (étape 2 : le mélange en grappes donnait 22 % de mélange local)
+    static final Palette FLOOR_OPEN = Palette.of(602, "minecraft:light_gray_concrete", 100).period(7);
+    static final Palette ROOF = Palette.of(604, "minecraft:gray_concrete", 100).period(10);
     static final Palette BRICK = Palette.of(603, "minecraft:bricks", 60, "minecraft:mud_bricks", 25, "minecraft:granite", 15).period(4);
 
     public static void parcel(Sink world, Geo g, int idx, State st) {
@@ -387,6 +384,12 @@ public final class Draw {
                     s.set(u, ceil + 1, v, "minecraft:polished_blackstone_slab[type=bottom,waterlogged=false]");
                 }
             }
+        // pilastres en saillie tous les 8 sur l'arrière et les côtés : plus de grand pan plat (44 blocs à l'étape 1)
+        for (int u = B0[0]; u <= B0[2]; u += 8) pilastre(s, u, B0[3] + 1, ceil);
+        for (int v = B0[1] + 4; v <= B0[3]; v += 8) {
+            pilastre(s, B0[0] - 1, v, ceil);
+            pilastre(s, B0[2] + 1, v, ceil);
+        }
         // au-dessus du garage : le bâtiment le coiffe (bandeau et toit)
         for (int u = Defs.GARAGE[0]; u <= Defs.GARAGE[2]; u++)
             for (int v = Defs.GARAGE[1]; v <= Defs.GARAGE[3]; v++) {
@@ -400,7 +403,7 @@ public final class Draw {
             for (int v = 35; v <= 44; v++) {
                 boolean e = u == 31 || u == 43 || v == 35 || v == 44;
                 for (int y = ceil + 1; y <= ceil + 4; y++)
-                    s.set(u, y, v, !e ? AIR : (y == ceil + 4 ? "minecraft:black_concrete" : ((u + v) % 3 == 0 ? "minecraft:black_concrete" : "minecraft:light_gray_stained_glass_pane")));
+                    s.set(u, y, v, !e ? AIR : (y == ceil + 4 ? "minecraft:black_concrete" : ((u == 31 || u == 43 ? v : u) % 3 == 1 ? "minecraft:black_concrete" : "minecraft:light_gray_stained_glass_pane")));
                 s.set(u, ceil + 5, v, e ? "minecraft:polished_blackstone_slab[type=bottom,waterlogged=false]" : "minecraft:gray_concrete");
             }
         for (int u = 6; u <= 26; u += 5) {
@@ -423,6 +426,13 @@ public final class Draw {
         fill(s, 15, F + 1, 12, 19, F + 1, 12, "minecraft:polished_blackstone_slab[type=top,waterlogged=false]");
         for (int u = 15; u <= 20; u++) for (int y = F + 2; y <= F + 5; y++) s.set(u, y, 15, y % 2 == 0 ? "minecraft:dark_oak_slab[type=top,waterlogged=false]" : AIR);
         fill(s, 15, F + 1, 15, 20, F + 1, 15, "minecraft:dark_oak_planks");
+    }
+
+    static void pilastre(Sink s, int u, int v, int ceil) {
+        s.set(u, F, v, "minecraft:polished_deepslate");
+        s.set(u, F + 1, v, "minecraft:polished_deepslate");
+        for (int y = F + 2; y < ceil; y++) s.set(u, y, v, "minecraft:black_concrete");
+        s.set(u, ceil, v, "minecraft:polished_blackstone_slab[type=bottom,waterlogged=false]");
     }
 
     static boolean inGarage(int u, int v) {
@@ -558,135 +568,7 @@ public final class Draw {
         };
     }
 
-    // =================================================================== objets du pack (boîtes de la maquette)
-
-    static final String[] SCREEN = {"#35e0ff", "#ff4fd8", "#7dff6a", "#ffd23f", "#9a7bff"};
-
-    /** Objets du pack visibles pour un état donné (repère local). Les cycles d'animation utilisent t (s). */
-    public static List<Prop> props(Set<String> b, double t) {
-        List<Prop> l = new ArrayList<>();
-        int k = 0;
-        for (Defs.Desk d : Defs.DESKS) {
-            if (!b.contains(d.purchase())) continue;
-            if (d.seats() == 1) {
-                desk(l, d.u() - 1, d.v(), 1, k++, b);
-                continue;
-            }
-            desk(l, d.u() - 2, d.v(), 1, k++, b);
-            desk(l, d.u(), d.v(), 1, k++, b);
-            desk(l, d.u() - 2, d.v() + 1, -1, k++, b);
-            desk(l, d.u(), d.v() + 1, -1, k++, b);
-        }
-        // borne de vente : écran
-        int[] c = Defs.COLLECTOR;
-        l.add(new Prop(c[0] - 1 + 0.2, F + 2, c[1] + 0.2, 0.6, 0.9, 1.4, "#35e0ff", true));
-        if (b.contains("cafe")) l.add(new Prop(28, F + 2, 32.2, 0.8, 0.9, 0.6, "#c0c0c0", false));
-        if (b.contains("qa")) {
-            for (int u = 33; u <= 41; u += 4) {
-                l.add(new Prop(u, F + 2, 9.1, 2, 1.3, 0.15, SCREEN[(u / 4 + (int) t) % 5], true));
-                l.add(new Prop(u + 0.7, F + 1.6, 12.2, 0.5, 0.2, 0.3, "#202020", false));
-            }
-        }
-        if (b.contains("detente")) {
-            l.add(new Prop(18, F + 1, 31, 2, 0.9, 1, "#1d6b2b", false));                  // baby-foot
-            l.add(new Prop(25, F + 1, 32.3, 1, 2.1, 0.7, "#5a2bd6", false));              // borne d'arcade
-            l.add(new Prop(25.15, F + 2.1, 32.25, 0.7, 0.6, 0.06, "#ffd23f", true));
-            for (int u = 21; u <= 23; u++) l.add(new Prop(u + 0.1, F + 1, 30 + (u % 2), 0.8, 0.5, 0.8, u % 2 == 0 ? "#ff4fd8" : "#35e0ff", false));
-        }
-        if (b.contains("build")) racks(l, 33, 38, t, "#35e0ff");
-        if (b.contains("rendu")) racks(l, 40, 43, t + 1, "#ff4fd8");
-        if (b.contains("build")) for (int i = 0; i < 3; i++) {
-            double a = t * 6 + i;
-            l.add(new Prop(36 + i * 3, Defs.CEIL + 1, 28, 2, 1, 2, "#8a8f98", false));
-            l.add(new Prop(36.4 + i * 3 + 0.2 * Math.sin(a), Defs.CEIL + 2, 28.4, 1.2, 0.1, 1.2, "#2a2a2a", false));
-        }
-        if (b.contains("son")) {
-            l.add(new Prop(18, F + 1, 42, 3, 1, 1, "#303030", false));
-            l.add(new Prop(18.1, F + 2, 42.1, 2.8, 0.15, 0.8, "#ffd23f", true));
-            l.add(new Prop(19.3, F + 1, 38, 0.3, 1.8, 0.3, "#c0c0c0", false));
-        }
-        if (b.contains("packaging")) for (int i = 0; i < 5; i++) {
-            double p = (t * 0.8 + i) % 5;
-            l.add(new Prop(26 + p, F + 2, 11.2, 0.6, 0.8, 0.5, SCREEN[i % 5], false));
-            l.add(new Prop(26 + i, F + 2, 13.2, 0.6, 0.8, 0.5, SCREEN[(i + 2) % 5], false));
-        }
-        // mur des jeux sortis (boîtes de jeux)
-        if (b.contains("batiment")) for (int i = 0; i < 6; i++) l.add(new Prop(15.2 + i * 0.9, F + 2.5 + (i % 2) * 2, 15.1, 0.6, 0.85, 0.3, SCREEN[i % 5], false));
-        if (b.contains("mocap")) {
-            for (int u = 4; u <= 14; u += 5) for (int v : new int[]{36, 44}) l.add(new Prop(u, F + 6.4, v, 0.5, 0.4, 0.5, "#ff3030", true));
-            double a = Math.sin(t * 2);
-            l.add(new Prop(9 + a, F + 1, 40, 0.6, 1.8, 0.4, "#202020", false));
-            l.add(new Prop(9 + a + 0.1, F + 2.6, 40.05, 0.4, 0.4, 0.3, "#7dff6a", true));
-        }
-        if (b.contains("stream")) {
-            l.add(new Prop(25, F + 2, 41, 4, 0.6, 1, "#5a2bd6", false));                  // canapé
-            l.add(new Prop(27, F + 2, 37.5, 0.4, 1.6, 0.4, "#202020", false));            // caméra
-            l.add(new Prop(24, F + 2, 38, 0.2, 1.6, 0.2, "#ffffff", true));                // ring lights
-            l.add(new Prop(30, F + 2, 38, 0.2, 1.6, 0.2, "#ffffff", true));
-        }
-        if (b.contains("cinematiques")) l.add(new Prop(34, F + 2, 44.8, 10, 5, 0.1, SCREEN[(int) t % 5], true));
-        if (b.contains("aaa")) {
-            for (int u = 24; u <= 28; u += 2) desk(l, u, 22, 1, k++, b);
-            l.add(new Prop(23.5, F + 3, 18.2, 7, 3.5, 0.1, "#35e0ff", true));
-        }
-        if (b.contains("enseigne")) {
-            int y0 = Defs.CEIL + 2;
-            boolean on = ((int) (t * 2)) % 4 != 3;
-            for (int r = 0; r < ENSEIGNE.length; r++)
-                for (int cc = 0; cc < ENSEIGNE[r].length(); cc++) {
-                    char ch = ENSEIGNE[r].charAt(cc);
-                    if (ch == '.') continue;
-                    l.add(new Prop(15 + cc, y0 + ENSEIGNE.length - 1 - r, Defs.BAT[1] + 1.7, 1, 1, 0.3, ch == 'X' ? (on ? "#ff3fd0" : "#7a1f66") : "#35e0ff", on || ch == 'O'));
-                }
-        }
-        if (b.contains("marketing")) {
-            for (int u = 29; u <= 40; u++)
-                for (int y = F + 3; y <= F + 6; y++)
-                    l.add(new Prop(u, y, Defs.BAT[1] - 1.12, 1, 1, 0.1, hex(cover(u - 29, y - F - 3)), true));
-        }
-        if (b.contains("neons") && b.contains("batiment")) {
-            l.add(new Prop(Defs.BAT[0], F + 6.8, Defs.BAT[1] - 0.12, Defs.BAT[2] - Defs.BAT[0] + 1, 0.15, 0.1, "#ff3fd0", true));
-            l.add(new Prop(Defs.BAT[0], Defs.CEIL + 0.9, Defs.BAT[1] - 0.12, Defs.BAT[2] - Defs.BAT[0] + 1, 0.1, 0.1, "#35e0ff", true));
-        }
-        // paquets de code qui glissent sur le chemin de câbles (postes → tests → build → packaging → borne)
-        if (b.contains("batiment")) {
-            double[][] f = Defs.FLOW;
-            double total = 0;
-            double[] seg = new double[f.length - 1];
-            for (int i = 0; i + 1 < f.length; i++) total += seg[i] = Math.hypot(f[i + 1][0] - f[i][0], f[i + 1][1] - f[i][1]);
-            for (int n = 0; n < 10; n++) {
-                double d = ((t * 2.5) + n * total / 10) % total;
-                int i = 0;
-                while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
-                double q = Math.min(1, d / seg[i]);
-                double u = f[i][0] + (f[i + 1][0] - f[i][0]) * q, v = f[i][1] + (f[i + 1][1] - f[i][1]) * q;
-                boolean outside = v < Defs.BAT[1];
-                l.add(new Prop(u - 0.2, outside ? F + 3 : F + 6.2, v - 0.2, 0.4, 0.4, 0.4, n % 2 == 0 ? "#35e0ff" : "#7dff6a", true));
-            }
-        }
-        return l;
-    }
-
-    /** Un bureau : plateau, écran (côté −v si dir = 1), tour RGB, chaise. */
-    static void desk(List<Prop> l, double u, double v, int dir, int k, Set<String> b) {
-        double z = dir > 0 ? v : v + 0.45;
-        l.add(new Prop(u, F + 1, z, 2, 0.95, 0.55, "#e8e8e8", false));
-        String sc = SCREEN[k % 5];
-        double sz = dir > 0 ? v + 0.05 : v + 0.85;
-        l.add(new Prop(u + 0.3, F + 2, sz, 1.4, 0.8, 0.08, sc, true));
-        int pcs = (b.contains("pc1") ? 1 : 0) + (b.contains("pc2") ? 1 : 0) + (b.contains("pc3") ? 1 : 0);
-        l.add(new Prop(u + 1.6, F + 1, z + 0.05, 0.3, 0.7, 0.45, pcs == 0 ? "#555555" : SCREEN[(k + pcs) % 5], pcs > 0));
-        double cz = dir > 0 ? v + 0.9 : v - 0.4;
-        l.add(new Prop(u + 0.7, F + 1, cz, 0.6, 1.1, 0.5, "#222222", false));
-    }
-
-    static void racks(List<Prop> l, int u1, int u2, double t, String led) {
-        for (int v = 20; v <= 31; v += 3)
-            for (int u = u1; u <= u2; u++) {
-                l.add(new Prop(u + 0.05, F + 1, v, 0.9, 2.4, 1, "#16181d", false));
-                if (((u + v + (int) (t * 3)) % 3) != 0) l.add(new Prop(u + 0.2, F + 1.4 + ((u * 7 + v) % 4) * 0.4, v - 0.03, 0.5, 0.08, 0.03, led, true));
-            }
-    }
+    // Les objets (PC, écrans, chaises, baies, néons, paquets de code...) sont dans Props : modèles du StudioPack.
 
     /** Point d'arrivée : sur la place, face au totem. */
     public static double[] spawn(Geo g) {

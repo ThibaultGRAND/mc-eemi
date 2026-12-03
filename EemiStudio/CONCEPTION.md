@@ -111,7 +111,7 @@ Le style doit être très différent du resto (rue de village, collines) et de l
 **Place du campus**, au centre
 - Dallage de deepslate, anneau lumineux au sol.
 - Écran-totem géant à 4 faces (pixel art d'une manette sur un dégradé violet, rose et cyan), bancs et arbres.
-- En jeu, l'écran passera des images du pack. La place peut porter le nom de l'EEMI (à confirmer).
+- Elle s'appelle **« Place de l'EEMI »** (Esteban, 03/12) : texte flottant au-dessus du totem (`plazaLabel`).
 
 **Au loin** : une silhouette de tours aux fenêtres allumées, hors d'atteinte.
 
@@ -144,14 +144,15 @@ Tous les fichiers sont dans `apercus/`.
 | `studio_interieur.png`, `studio_interieur_nuit.png` | Le même studio, sans toit, pour voir l'intérieur. |
 | `progression.png` | Garage → bureaux → mi-parcours → complet. |
 | `studio_anim.gif` | Paquets de code, serveurs, motion capture, écrans. |
+| `modeles_pack.png` | Les 47 modèles du StudioPack. |
 
-Dans ces rendus, les objets du pack sont des boîtes de couleur : PC, écrans, chaises, baies, boîtes de jeux, ventilateurs, néons, écran géant. Le vrai pack les remplacera par des modèles 3D.
+Depuis l'étape 2, les objets de ces rendus sont les vrais modèles du StudioPack (`Props.rides`, `Ride.boxes(t, true)`). `modeles_pack.png` montre les 47 modèles un par un.
 
-Contrôle `Check` du studio complet :
+Contrôle `Check` du studio complet (étape 2) :
 - 50 types de blocs ;
-- détail sur le bâti 16,5 % (cible ≥ 15) ;
-- mélange local 22 % (cible < 15 : à baisser au moment du vrai build, surtout le sol de l'open space) ;
-- pan coplanaire max 44 (la façade arrière, à casser par des décrochements au moment du build).
+- détail sur le bâti 17,5 % (cible ≥ 15) ;
+- pan coplanaire max 28, p90 13 (44 à l'étape 1) : pilastres en saillie tous les 8 blocs sur l'arrière et les côtés ;
+- mélange local 22 % (cible < 15) : le sol de l'open space et le toit sont maintenant d'un seul bloc ; ce qui reste vient du rythme poteaux noirs / vitrage des façades (une règle régulière, pas des variantes tirées au hasard). Accepté tel quel.
 
 ## Pack de textures StudioPack (namespace `studio:`)
 Il est séparé du pack global, comme FetePack et RefugePack :
@@ -176,30 +177,35 @@ Il est séparé du pack global, comme FetePack et RefugePack :
 
 Les aperçus PNG de chaque modèle (planche comme `EemiFete/apercus/stands_pack.png`) seront faits à l'étape 2, avant l'installation.
 
-## Personnages
-- **Employés** : des Mannequin assis aux bureaux comme passagers d'un siège invisible, comme les places des manèges de la fête. Ils tapent (`swingMainHand`) et tournent parfois la tête.
-  - Un employé par bureau acheté, plafonné par `employes.max-per-studio`.
+## Personnages (`Staff.java`)
+- **Employés** : des Mannequin assis aux bureaux comme passagers d'un siège invisible (`Show.boardAt`), tournés vers leur écran. Ils tapent (`swingMainHand`) et lèvent parfois la tête.
+  - Un employé par bureau acheté, les testeurs sur un pouf sur deux, l'ingénieur du son ; plafond `employes.max-per-studio` (40).
   - Skins variés, comme les visiteurs de la fête : 2 sur 3 sont des joueurs déjà venus sur le serveur.
-- **Acteur de motion capture** : il enchaîne des poses (`Mannequin.validPoses`).
-- **Streamer** : il salue la caméra.
-- **Clients** : ils passent à la borne de vente et repartent avec une boîte de jeu.
-- **Budget visé** : environ 600 entités d'affichage pour un studio complet animé. Seuls les studios proches d'un joueur sont animés, comme `Show` de la fête : `show-distance` 80, `max-shows` 6.
+  - Le premier bureau du pôle moteur est celui d'**Anass** (nom affiché), son écran montre une fenêtre de chat.
+- **Acteur de motion capture** : debout au milieu du plateau, il tourne et change de pose (`Mannequin.validPoses`).
+- **Streamer** : assis sur le canapé du plateau, il salue la caméra.
+- **Clients** : de temps en temps, un client marche du portail à la borne de vente et repart avec une boîte de jeu en main.
+- Seuls les studios proches d'un joueur sont animés : `show-distance` 80, `max-shows` 6.
 
-## Objets cachés (références données par Esteban le 03/12)
-La mécanique reprend celle des objets perdus de la fête (`Defs.SECRETS`, vide dans la source pour l'instant) :
-- à la 1re découverte : annonce à tous, 25 pièces EEMICRAFT, jackpot (100 cycles du poste concerné, au moins 2 min de revenu) et +10 % de pixels pour toujours ;
-- un livre « Dossiers secrets du studio » donne les indices ;
-- chaque objet ne se trouve qu'une fois : la faille du jackpot répétable de la fête est corrigée dès le départ.
+## Objets cachés (références d'Esteban, 03/12)
+Mathilde et Julian sont d'accord (Esteban, 03/12). « Le Fury » = l'autre Esteban et son frère sont des furries (costume d'animal).
 
-Textes en sous-entendus légers, comme la fête, sans rien d'explicite. Propositions :
+Mécanique commune (`Defs.SECRETS`, `EemiStudio.discover`) :
+- chacun ne se trouve **qu'une fois** par joueur : la faille du jackpot répétable de la fête est corrigée dès le départ ;
+- à la découverte : jackpot = 100 cycles du poste lié (au moins 2 min de revenu), annonce à tous, 25 pièces EEMICRAFT, +10 % de pixels pour toujours ;
+- le livre « Dossiers secrets du studio » (case 7 du kit) donne les indices ;
+- seul le directeur du studio peut trouver les secrets de son studio ;
+- textes en sous-entendus légers, rien d'explicite.
 
-| Objet | Où et comment | Indice proposé |
+| Objet | Où et comment | Indice |
 |---|---|---|
-| La chandelle de Mathilde | Une bougie dans la salle de réunion du toit, allumée seulement le vendredi soir (heure de Paris) ; clic quand elle brille. Message : « Chabbat shalom ! » | « Le vendredi soir, une petite flamme s'allume tout là-haut. » |
-| Le Fury de l'autre Esteban (et de son frère) | **À préciser** (voir questions). | – |
-| Le petit flacon de Julian | Caché dans le frigo du coin détente, 1 chance sur 250 à chaque ouverture. | « Julian range un petit flacon brun au frigo. Il dit que ça l'aide à se détendre. » |
-| Le canapé de Paloma | Après une renaissance, le canapé du plateau de stream porte une tache suspecte ; clic dessus. Réplique : « Le canapé de Paloma… Julian était passé la veille. On ne dira rien. » | « Le canapé du plateau a connu des soirées difficiles. » |
-| Le ChatGPT d'Anass | Un des employés de l'open space s'appelle Anass ; son écran affiche toujours une fenêtre de chat. Clic 3 fois sur son écran pendant qu'il « code ». | « Un dev ne code jamais sans son assistant. Regarde par-dessus son épaule. » |
+| La chandelle de Mathilde | Bougie sur le comptoir du hall, allumée du vendredi 18 h au samedi 19 h (heure de Paris). Clic quand elle brille. « Chabbat shalom ! » | « Le vendredi soir, une petite flamme s'allume sur le comptoir du hall. » |
+| Le costume du frère d'Esteban | Toutes les 15 s, 20 % de chances que l'acteur de motion capture enfile une tête de renard pour 40 s. Clic sur l'acteur pendant qu'il la porte. | « L'acteur de motion capture emprunte parfois un costume très… poilu. » |
+| Le petit flacon de Julian | Clic sur le frigo du coin détente : 5 % de chances par ouverture (une ouverture toutes les 2,5 s). | « Julian range un petit flacon brun au frigo. Il dit que ça l'aide à se détendre. » |
+| Le canapé de Paloma | Après le 1er jeu sorti, le canapé du plateau de stream porte une tache ; clic dessus. « Julian était passé la veille. On ne dira rien. » | « Le canapé du plateau de stream a connu des soirées difficiles. » |
+| Le ChatGPT d'Anass | 3 clics en 10 s sur Anass ou sur son écran. | « Un dev ne code jamais sans son assistant. Regarde par-dessus son épaule. » |
+
+Réglages : section `secrets` du config (`flacon-chance`, `renard-chance`, `renard-seconds`, `chandelle-toujours` pour tester la chandelle hors du vendredi).
 
 ## Commandes et intégrations (étape 2)
 **Commandes**
@@ -223,15 +229,18 @@ Textes en sous-entendus légers, comme la fête, sans rien d'explicite. Proposit
 - Sources sans Bukkit déjà écrites : `Defs.java` (plan, postes, achats, chaîne, emplacement des objets cachés), `Econ.java` (repris de la fête), `Geo.java` (repris de la fête), `Draw.java` (maquette de l'avenue et du studio), bibliothèque `build/` copiée.
 
 ## Étapes
-1. **Conception, économie et maquette** : fait le 03/12, en attente de validation par Esteban.
-2. **Jeu**, à partir du moteur de la fête : commandes, réclamation, boutons, caisse, sauvegarde, `Show` (animations), employés, renaissance « sortir un jeu », pack StudioPack et ses aperçus, objets cachés, build propre (mélange et façades revus avec le skill builder-minecraft).
+1. **Conception, économie et maquette** : faite le 03/12, validée par Esteban (« Oui, lance l'étape 2 »).
+2. **Jeu** : fait le 03/12. EemiStudio 0.1.0 compilé (`a_deposer/EemiStudio-0.1.0.jar`) et StudioPack (`a_deposer/StudioPack.zip`, SHA-1 `3522e88d1182c703329cf1bfbb63bce3edfb4b77`, 0 erreur au vérificateur). Contrôle `essais.sh show` : 168 432 coins, écart max 0 (avec et sans pack, côtés nord et sud).
 3. **Installation en bêta**, tests à quelques joueurs, puis ouverture à tous.
 
-## Questions pour Esteban
-1. **« Le Fury de l'autre Esteban »** : c'est quoi exactement ? Une voiture (Plymouth Fury), un char (le film *Fury*), un pseudo, ou « furry » ? Je propose la mécanique une fois que je sais.
-2. **Références sensibles** : la chandelle de Mathilde (Chabbat) et le flacon de Julian. Je les ai écrites gentiment et en sous-entendu. Est-ce que Mathilde et Julian sont d'accord ? Le serveur est ouvert à toute l'école.
-3. **La place centrale** : on l'appelle « Place de l'EEMI », avec le nom de l'école sur l'écran-totem ?
-4. **La monnaie** : « pixels ▣ » te va ? (Le glyphe ▣ reste à vérifier dans la police du jeu, sinon ◆.)
+## Compilation sans Maven
+Le 03/12, Maven et le JDK du dossier temporaire des sessions avaient été vidés. `outil-test/build.sh` compile le jar avec `javac` et `jar` d'un JDK 21+ (variable `JDK`, dossier `bin`), dépendances prises dans `~/.m2` ; `essais.sh` l'appelle avant les outils.
+
+## Réponses d'Esteban (03/12)
+1. « Le Fury » : furry (costume d'animal) → costume de renard de l'acteur de motion capture.
+2. Mathilde et Julian sont d'accord pour leurs références.
+3. La place s'appelle « Place de l'EEMI ».
+4. La monnaie : « pixels ▣ » (glyphe dessiné par la police unifont du jeu ; pas vu en jeu).
 
 ## Non vu en jeu
-Rien n'a été vu en jeu : la maquette, les rendus et l'économie sont calculés hors serveur.
+Rien n'a été vu en jeu : la maquette, les rendus, les transformations et l'économie sont calculés hors serveur. À regarder à l'installation : construction de l'avenue (≈ 1 M blocs), employés bien assis et tournés vers l'écran, tête de renard à la bonne hauteur, client qui marche, glyphe ▣, charge des ItemDisplay (≈ 600 par studio complet animé).

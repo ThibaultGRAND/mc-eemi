@@ -25,6 +25,8 @@ import java.util.Set;
  */
 public final class Draw {
     public static final int VERSION = 1;
+    /** Version du dessin des parcs seuls (sans reposer la rue) : la monter redessine chaque parc par difference. */
+    public static final int PARC_VERSION = 2;
     static final int F = Geo.FLOOR;           // sol (on marche en F+1)
     static final int Y0 = F + 1;              // premier rang au-dessus du sol
     static final int WALL_TOP = 70;           // corniche des murs
@@ -305,6 +307,8 @@ public final class Draw {
         if (st.bought() != null) {
             Set<String> b = st.bought();
             for (Defs.Purchase p : Defs.PURCHASES) if (b.contains(p.id())) piece(s, p.id(), b, variant, seed);
+            // la dalle d'or de la caisse en dernier : le parquet de la salle (achete apres le comptoir) la recouvrait
+            if (b.contains("comptoir")) s.set(Defs.COLLECTOR[0], F, Defs.COLLECTOR[1], "minecraft:gold_block");
             // boutons d'achat (la couleur est remise par le jeu selon l'argent)
             for (int k = 0; k < st.slots().size() && k < Defs.SLOTS.length; k++) {
                 int[] sl = Defs.SLOTS[k];

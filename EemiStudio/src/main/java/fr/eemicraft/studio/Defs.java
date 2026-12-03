@@ -160,14 +160,42 @@ public final class Defs {
     /** Un achat i s'affiche quand tous les achats &lt; i - WINDOW sont faits (comme le resto et la fête). */
     public static final int WINDOW = 2;
 
-    // ------------------------------------------------------------------ objets cachés (à venir)
+    // ------------------------------------------------------------------ objets cachés
 
-    /** Objet caché : id, nom, indice tant qu'il n'est pas trouvé, réplique à la découverte. */
-    public record Secret(String id, String name, String hint, String line) {
+    /** Objet caché : id, nom, indice tant qu'il n'est pas trouvé, réplique à la découverte, poste du jackpot. */
+    public record Secret(String id, String name, String hint, String line, String poste) {
     }
 
-    /** Vide pour l'instant : Esteban donnera les objets cachés plus tard (même mécanique que la fête). */
-    public static final List<Secret> SECRETS = List.of();
+    /**
+     * Références données par Esteban (03/12), en sous-entendus légers (Mathilde et Julian sont d'accord). Chacun ne
+     * se trouve qu'une fois (pas de jackpot répétable, faille de la fête corrigée dès le départ).
+     */
+    public static final List<Secret> SECRETS = List.of(
+            new Secret("chandelle", "La chandelle de Mathilde",
+                    "Le vendredi soir, une petite flamme s'allume sur le comptoir du hall.",
+                    "Une chandelle allumée sur le comptoir, posée là par Mathilde. Chabbat shalom !", "integrateur"),
+            new Secret("renard", "Le costume du frère d'Esteban",
+                    "L'acteur de motion capture emprunte parfois un costume très… poilu.",
+                    "Le frère de l'autre Esteban a prêté son costume de renard pour la motion capture. Il dit qu'il est « plus à l'aise dedans ». On respecte.", "mocap"),
+            new Secret("flacon", "Le petit flacon de Julian",
+                    "Julian range un petit flacon brun au frigo. Il dit que ça l'aide à se détendre.",
+                    "Un petit flacon brun derrière les yaourts. Étiquette : « Julian, NE PAS TOUCHER ». On referme le frigo sans rien dire.", "gameplay"),
+            new Secret("canape", "Le canapé de Paloma",
+                    "Le canapé du plateau de stream a connu des soirées difficiles.",
+                    "Le canapé de Paloma… Julian était passé la veille. On ne dira rien.", "stream"),
+            new Secret("chatgpt", "Le ChatGPT d'Anass",
+                    "Un dev ne code jamais sans son assistant. Regarde par-dessus son épaule.",
+                    "Anass ne code jamais sans ChatGPT ouvert. Il dit qu'il « relit ».", "ia"));
+
+    public static Secret secret(String id) {
+        for (Secret s : SECRETS) if (s.id().equals(id)) return s;
+        return null;
+    }
+
+    /** Titres tirés au hasard pour un jeu sorti sans nom (/studio jeu). */
+    public static final String[] GAME_TITLES = {"Pixel Odyssey", "Néon Rush", "Donjon Express", "Cube Legends", "Galaxie Zéro",
+            "Retro Racer", "Mystère à l'EEMI", "Slime Party", "Chroniques du Bug", "Super Café Simulator", "Turbo Pixel",
+            "Les Ombres du Serveur", "Dragon Délai", "Kart Infini", "Île aux Codes", "Patch Day"};
 
     /** Bonus permanent de pixels par objet caché trouvé (+10 %). */
     public static final double SECRET_BONUS = 0.10;
