@@ -1351,6 +1351,9 @@ final class Hippodrome {
         Gui g = new Gui("chevaux-fiche", 45, "&8" + c.name);
         g.fill(Material.GREEN_STAINED_GLASS_PANE);
         List<String> lore = new ArrayList<>();
+        if (!c.owner.isEmpty()) {
+            lore.add("&7Propriétaire : &d" + c.owner);
+        }
         lore.add("&7Vitesse   " + bar(c.vitesse));
         lore.add("&7Endurance " + bar(c.endurance));
         lore.add("&7Départ    " + bar(c.depart));

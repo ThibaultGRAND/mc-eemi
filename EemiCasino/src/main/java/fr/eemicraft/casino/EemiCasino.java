@@ -69,8 +69,10 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     static final int DEALER_ROULETTE = 3;
     static final int DEALER_CASHIER = 4;
     static final int DEALER_SHOP = 5;
+    /** le vieil habitue de la galerie (indices sur le passage secret), pas un croupier */
+    static final int DEALER_HINT = 6;
 
-    enum Kind { SLOT, VP, BJ, ROULETTE, POKER, CASHIER, SHOP, EXIT, WHEEL, PLINKO, HIPPO }
+    enum Kind { SLOT, VP, BJ, ROULETTE, POKER, CASHIER, SHOP, EXIT, WHEEL, PLINKO, HIPPO, HINT }
 
     record Station(Kind kind, int index) {
     }
@@ -90,9 +92,11 @@ public final class EemiCasino extends JavaPlugin implements Listener {
 
     private final Map<UUID, Station> stations = new HashMap<>();
     private final List<Entity> entities = new ArrayList<>();
-    private final Mannequin[] dealers = new Mannequin[6];
-    private final TextDisplay[] bubbles = new TextDisplay[6];
-    private final int[] bubbleToken = new int[6];
+    private final Mannequin[] dealers = new Mannequin[7];
+    private final TextDisplay[] bubbles = new TextDisplay[7];
+    private final int[] bubbleToken = new int[7];
+    /** indice suivant du vieil habitue, par joueur */
+    private final Map<UUID, Integer> hintStep = new HashMap<>();
     private final TextDisplay[] slotScreens = new TextDisplay[Layout.SLOT_X.length];
     private final TextDisplay[] pokerLabels = new TextDisplay[Layout.PK_Z.length];
     private TextDisplay rouletteLabel;
@@ -348,6 +352,9 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         text(11.5, Y + 3.2, Layout.COUNTER_Z + 0.5, "&d&lBOUTIQUE DU CASINO\n&7Titres et cosmetiques exclusifs", 1.0f, Display.Billboard.CENTER);
         dealer(DEALER_SHOP, 11.5, Y, Layout.COUNTER_Z + 2.0, 180f, new Station(Kind.SHOP, 0), "&7Boutiquier");
         if (hippodrome.enabled()) {
+            // galerie ouest : un vieil habitue qui parle a demi-mot du passage secret derriere les classements
+            dealer(DEALER_HINT, -27.5, Builder.GAL_FLOOR + 1.0625, 16.5, -90f, new Station(Kind.HINT, 0),
+                    "&7Il en sait plus qu'il n'en dit", getConfig().getString("hint-npc.name", "&5&lLe vieil habitue"), "hint-npc");
             // le portail sud mene a l'hippodrome : la sortie passe par le menu (/casino) ou /lobby
             text(0.5, Y + 4.8, 29.2, "&6&lHIPPODROME\n&7Courses de chevaux - par ici !", 1.0f, Display.Billboard.CENTER);
         } else {
@@ -386,12 +393,14 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         updateTopBoard();
         updateWinsBoard();
         updateBigTopBoard();
-        getLogger().info("Entites du casino : " + entities.size() + " (croupiers : " + countDealers() + "/6).");
+        getLogger().info("Entites du casino : " + entities.size() + " (croupiers : " + countDealers() + "/6"
+                + (hippodrome.enabled() ? ", vieil habitue : " + (dealers[DEALER_HINT] != null && dealers[DEALER_HINT].isValid() ? "oui" : "non") : "") + ").");
     }
 
     private int countDealers() {
         int n = 0;
-        for (Mannequin m : dealers) {
+        for (int i = 0; i < DEALER_HINT; i++) {
+            Mannequin m = dealers[i];
             if (m != null && m.isValid()) {
                 n++;
             }
@@ -507,10 +516,16 @@ public final class EemiCasino extends JavaPlugin implements Listener {
     }
 
     private void dealer(int idx, double x, double y, double z, float yaw, Station st, String desc) {
+        dealer(idx, x, y, z, yaw, st, desc, getConfig().getString("dealer.name", "&6Croupier"), "dealer");
+    }
+
+    /** skin : cle {@code <skinKey>.texture/.signature}, sinon celui des croupiers */
+    private void dealer(int idx, double x, double y, double z, float yaw, Station st, String desc, String name, String skinKey) {
         spawning = true;
         try {
-            String tex = getConfig().getString("dealer.texture", "");
-            String sig = getConfig().getString("dealer.signature", "");
+            String ownTex = getConfig().getString(skinKey + ".texture", "");
+            String tex = ownTex.isEmpty() ? getConfig().getString("dealer.texture", "") : ownTex;
+            String sig = ownTex.isEmpty() ? getConfig().getString("dealer.signature", "") : getConfig().getString(skinKey + ".signature", "");
             Mannequin m = world.spawn(new Location(world, x, y, z, yaw, 0f), Mannequin.class, e -> {
                 if (!tex.isEmpty()) {
                     e.setProfile(ResolvableProfile.resolvableProfile().name("Croupier").addProperty(new ProfileProperty("textures", tex, sig.isEmpty() ? null : sig)).build());
@@ -521,7 +536,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                 e.setSilent(true);
                 e.setPersistent(false);
                 e.setCollidable(false);
-                e.customName(U.c(getConfig().getString("dealer.name", "&6Croupier")));
+                e.customName(U.c(name));
                 e.setCustomNameVisible(true);
                 e.setDescription(U.c(desc));
                 e.addScoreboardTag(TAG);
@@ -1644,7 +1659,32 @@ public final class EemiCasino extends JavaPlugin implements Listener {
             }
             case EXIT -> leave(p);
             case HIPPO -> hippodrome.click(p, st.index());
+            case HINT -> hint(p);
         }
+    }
+
+    /** Indices du vieil habitue, du plus flou au plus clair, puis il recommence. */
+    private static final String[] HINTS = {
+        "&7Psst... approche. Tu crois que ce casino n'a qu'une seule porte ?",
+        "&7Les murs de ce casino ne sont pas tous des murs, petit.",
+        "&7Certains livres ne sont pas faits pour etre lus...",
+        "&7Moi, je regarde toujours ce qui se cache &6derriere les plus riches&7 du casino.",
+        "&7Le panneau des classements, au sud-ouest... va voir derriere. Et frappe au milieu.",
+        "&7Je t'en ai trop dit. Va, et ne dis a personne que ca vient de moi."
+    };
+
+    private void hint(Player p) {
+        dealerLook(DEALER_HINT, p);
+        Mannequin m = dealers[DEALER_HINT];
+        if (m != null && m.isValid()) {
+            m.swingMainHand();
+        }
+        int step = hintStep.getOrDefault(p.getUniqueId(), 0);
+        hintStep.put(p.getUniqueId(), (step + 1) % HINTS.length);
+        p.sendMessage(U.c("&5&lLe vieil habitue &8» " + HINTS[step]));
+        dealerSay(DEALER_HINT, step == HINTS.length - 1 ? "&8..." : "&7*chuchote*");
+        p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_AMBIENT, 0.7f, 0.7f);
+        p.spawnParticle(Particle.ENCHANT, m != null ? m.getLocation().add(0, 1.8, 0) : p.getLocation(), 20, 0.4, 0.4, 0.4, 0.5);
     }
 
     @EventHandler(priority = EventPriority.LOW)
@@ -1907,7 +1947,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
             }
             case "cheval" -> {
                 if (a.length < 6) {
-                    U.msg(s, "&c/casino admin chevaux cheval <id> <vitesse|endurance|depart|forme|terrain> <valeur>");
+                    U.msg(s, "&c/casino admin chevaux cheval <id> <vitesse|endurance|depart|forme|terrain|nom|proprietaire|historique> <valeur>");
                     return;
                 }
                 Ecurie.Cheval c = hippodrome.ecurie.byName(a[3]);
@@ -1921,6 +1961,16 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                         case "endurance" -> c.endurance = Ecurie.clamp(Integer.parseInt(a[5]), 1, 100);
                         case "depart" -> c.depart = Ecurie.clamp(Integer.parseInt(a[5]), 1, 100);
                         case "forme" -> c.forme = Ecurie.clamp(Integer.parseInt(a[5]), -3, 3);
+                        case "nom" -> c.name = String.join(" ", java.util.Arrays.copyOfRange(a, 5, a.length));
+                        case "proprietaire" -> c.owner = a[5].equals("-") ? "" : String.join(" ", java.util.Arrays.copyOfRange(a, 5, a.length));
+                        case "historique" -> {
+                            // 'historique reset' : le cheval repart sans passe (nouveau cheval)
+                            c.history.clear();
+                            c.courses = 0;
+                            c.victoires = 0;
+                            c.places = 0;
+                            c.rapporte = 0;
+                        }
                         case "terrain" -> {
                             if (!List.of(CourseModel.TERRAINS).contains(a[5].toLowerCase())) {
                                 U.msg(s, "&cTerrain : sec, souple ou lourd.");
@@ -1938,7 +1988,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
                     return;
                 }
                 hippodrome.ecurie.save();
-                U.msg(s, "&a" + c.name + " : vitesse " + c.vitesse + ", endurance " + c.endurance + ", depart " + c.depart + ", forme " + c.forme + ", terrain " + c.terrain
+                U.msg(s, "&a" + c.name + (c.owner.isEmpty() ? "" : " (" + c.owner + ")") + " : vitesse " + c.vitesse + ", endurance " + c.endurance + ", depart " + c.depart + ", forme " + c.forme + ", terrain " + c.terrain
                         + " &7(pris en compte a la prochaine course)");
             }
             case "reset-historique" -> {

@@ -17,7 +17,7 @@ import org.bukkit.configuration.file.YamlConfiguration;
  */
 final class Ecurie {
     static final String[] NAMES = {"Éclair de Lune", "Tonnerre Noir", "Jackpot Royal", "Roi de Cœur", "As de Pique", "Belle de Nuit",
-            "Mistral Gagnant", "Baron Rouge", "Flamme d'Or", "Ombre Fugitive", "Comète Bleue", "Brise Marine", "Fleur de Lys", "Petit Prince",
+            "Mistral Gagnant", "Baron Rouge", "Flamme d'Or", "Ombre Fugitive", "Comète Bleue", "Brise Marine", "Fleur de Lys", "Chance",
             "Tempête de Sable", "Dernier Carré"};
     /** Robes : couleur et marques (noms de org.bukkit.entity.Horse.Color / Style). */
     static final String[] COLORS = {"WHITE", "BLACK", "CHESTNUT", "DARK_BROWN", "BLACK", "GRAY", "CREAMY", "CHESTNUT", "BROWN", "BLACK", "GRAY",
@@ -31,6 +31,8 @@ final class Ecurie {
 
     static final class Cheval {
         String id, name, color, style, terrain;
+        /** Proprietaire affiche sur la fiche (vide = aucun). */
+        String owner = "";
         int silk1, silk2;
         int vitesse, endurance, depart, forme;
         int courses, victoires, places;
@@ -95,6 +97,7 @@ final class Ecurie {
                 c.depart = clamp(s.getInt("depart", 70), 1, 100);
                 c.forme = clamp(s.getInt("forme", 0), -3, 3);
                 c.terrain = s.getString("terrain", "souple");
+                c.owner = s.getString("proprietaire", "");
                 if (CourseModel.idx(c.terrain) == 1 && !c.terrain.equals("souple")) {
                     c.terrain = "souple";
                 }
@@ -136,6 +139,13 @@ final class Ecurie {
             } while (c.vitesse + c.endurance + c.depart < 180 || c.vitesse + c.endurance + c.depart > 230);
             c.terrain = CourseModel.TERRAINS[r.nextInt(3)];
             c.forme = r.nextInt(5) - 2;
+            if (c.name.equals("Chance")) {
+                // le cheval de Clarisse : un peu au-dessus des autres (total 234, sans stat a 95)
+                c.vitesse = 82;
+                c.endurance = 78;
+                c.depart = 74;
+                c.owner = "Clarisse";
+            }
             horses.put(c.id, c);
         }
     }
@@ -160,6 +170,9 @@ final class Ecurie {
             y.set(b + "depart", c.depart);
             y.set(b + "forme", c.forme);
             y.set(b + "terrain", c.terrain);
+            if (!c.owner.isEmpty()) {
+                y.set(b + "proprietaire", c.owner);
+            }
             y.set(b + "courses", c.courses);
             y.set(b + "victoires", c.victoires);
             y.set(b + "places", c.places);
