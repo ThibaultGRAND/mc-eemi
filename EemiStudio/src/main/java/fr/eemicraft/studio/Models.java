@@ -352,6 +352,28 @@ public final class Models {
         rn.add(b(2.9, 2, 3, 3.1, 6, 12, WHITE));                      // joues
         rn.add(b(12.9, 2, 3, 13.1, 6, 12, WHITE));
         MODELS.put("tete_renard", rn);
+
+        List<El> ia = new ArrayList<>();                               // ordinateur portable d'Anass, une IA qui lui écrit son code
+        ia.add(b(1, 0, 3, 15, 1, 13, DARK));                          // base
+        ia.add(b(2, 1, 4, 14, 1.2, 10, BLACK));                       // clavier
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 6; c++) ia.add(b(2.6 + c * 1.9, 1.2, 4.6 + r * 1.8, 3.9 + c * 1.9, 1.4, 5.8 + r * 1.8, GREY));
+        ia.add(b(5.5, 1, 10.8, 10.5, 1.2, 12.4, GREY));               // pavé tactile
+        ia.add(b(1, 1, 2, 15, 12, 3, DARK));                          // capot de l'écran
+        ia.add(b(2, 2, 3, 14, 11, 3.1, SCREEN));                     // face de l'écran, côté clavier
+        ia.add(b(2.8, 8.4, 3.1, 9.5, 10.2, 3.2, GREEN));              // bulles de discussion
+        ia.add(b(6.5, 5.6, 3.1, 13.2, 7.4, 3.2, WHITE));
+        ia.add(b(2.8, 2.8, 3.1, 10.5, 4.6, 3.2, GREEN));
+        ia.add(b(11.4, 3.2, 3.1, 12.2, 4.2, 3.2, WHITE));             // curseur
+        MODELS.put("chatgpt", ia);
+
+        List<El> dz = new ArrayList<>();                               // dossier classé secret (secrets pas encore trouvés)
+        dz.add(b(1, 0, 3, 15, 1, 14, 0xC9A35A));                      // chemise cartonnée
+        dz.add(b(2, 1, 3.5, 14, 1.3, 13.5, CREAM));                   // feuilles
+        dz.add(b(1, 1.3, 3, 15, 2, 14, 0xD9B46A));                    // rabat
+        dz.add(b(1, 1.3, 14, 6, 2, 15, 0xD9B46A));                    // onglet
+        dz.add(b(2.5, 2, 7, 13.5, 2.15, 10, RED));                    // tampon « SECRET »
+        dz.add(b(3.5, 2.15, 8, 12.5, 2.25, 9, 0xFFD0D0));
+        MODELS.put("dossier", dz);
     }
 
     /** Modèles teints (dyed_color) : la couleur est donnée par l'objet. */

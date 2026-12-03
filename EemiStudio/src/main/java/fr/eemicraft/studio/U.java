@@ -82,7 +82,11 @@ final class U {
     }
 
     static ItemStack item(Material m, String name, List<String> lore, boolean glint) {
-        ItemStack it = new ItemStack(m);
+        return item(new ItemStack(m), name, lore, glint);
+    }
+
+    /** Même chose à partir d'un objet déjà prêt (modèle du pack). */
+    static ItemStack item(ItemStack it, String name, List<String> lore, boolean glint) {
         ItemMeta meta = it.getItemMeta();
         if (meta != null) {
             meta.displayName(c(name));

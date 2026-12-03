@@ -801,8 +801,84 @@ public final class EemiStudio extends JavaPlugin implements Listener {
      * 2 min de revenu), annonce à tous, 25 pièces EEMICRAFT, +10 % de pixels pour toujours.
      */
     void discover(PData d, String id) {
+        discover(d, id, null);
+    }
+
+    /** Modèle 3D de chaque secret : sort de sa cachette à la découverte et sert d'icône dans le menu. */
+    static String secretModel(String id) {
+        return switch (id) {
+            case "chandelle" -> "chandelle_allumee";
+            case "renard" -> "tete_renard";
+            case "canape" -> "canape_tache";
+            default -> id;                                     // flacon, chatgpt
+        };
+    }
+
+    static Material secretIcon(String id) {
+        return switch (id) {
+            case "chandelle" -> Material.CANDLE;
+            case "renard" -> Material.ORANGE_DYE;
+            case "flacon" -> Material.HONEY_BOTTLE;
+            case "canape" -> Material.PURPLE_BED;
+            default -> Material.COMPARATOR;
+        };
+    }
+
+    /** Icône de menu d'un secret : le modèle du pack si le joueur l'a, sinon un objet vanilla. */
+    ItemStack secretItem(String id) {
+        return packOn() ? Show.modelItem(secretModel(id), -1) : new ItemStack(secretIcon(id));
+    }
+
+    /**
+     * Le secret sort de sa cachette : son modèle 3D grandit, monte en tournant au-dessus de l'endroit trouvé, puis
+     * disparaît (4 s), avec des étincelles. Sans le pack, seulement les étincelles.
+     */
+    void showSecret(Location at, String id) {
+        if (at == null || at.getWorld() == null) return;
+        World w = at.getWorld();
+        w.spawnParticle(org.bukkit.Particle.END_ROD, at, 30, 0.3, 0.3, 0.3, 0.05);
+        w.spawnParticle(org.bukkit.Particle.HAPPY_VILLAGER, at, 15, 0.5, 0.4, 0.5, 0);
+        w.playSound(at, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 1.2f);
+        if (!packOn()) return;
+        float size = id.equals("canape") ? 0.45f : id.equals("renard") ? 0.8f : 1.1f;
+        org.bukkit.entity.ItemDisplay e = spawn(at, org.bukkit.entity.ItemDisplay.class, d -> {
+            d.setItemStack(Show.modelItem(secretModel(id), -1));
+            d.setBrightness(new Display.Brightness(15, 15));
+            d.setTeleportDuration(3);
+            d.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f(), new Vector3f(0.05f), new AxisAngle4f()));
+        });
+        if (e == null) return;
+        Location base = at.clone();
+        int[] t = {0};
+        Bukkit.getScheduler().runTaskTimer(this, task -> {
+            t[0] += 3;
+            if (!e.isValid() || t[0] > 80) {
+                e.remove();
+                task.cancel();
+                if (base.getWorld() != null) base.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, base.clone().add(0, 0.9, 0), 20, 0.2, 0.2, 0.2, 0.08);
+                return;
+            }
+            float grow = Math.min(1f, t[0] / 12f) * (t[0] > 68 ? Math.max(0.05f, (80 - t[0]) / 12f) : 1f);
+            float s2 = size * Math.max(0.05f, grow);
+            e.setInterpolationDelay(0);
+            e.setInterpolationDuration(3);
+            e.setTransformation(new Transformation(new Vector3f(), new AxisAngle4f((float) Math.toRadians(t[0] * 9), 0, 1, 0),
+                    new Vector3f(s2), new AxisAngle4f()));
+            e.teleport(base.clone().add(0, Math.min(0.9, t[0] * 0.02), 0));
+            if (t[0] % 9 == 0) base.getWorld().spawnParticle(org.bukkit.Particle.END_ROD, e.getLocation(), 3, 0.25, 0.25, 0.25, 0.01);
+        }, 1L, 3L);
+    }
+
+    /** Juste au-dessus d'une entité (point caché, acteur, streamer, Anass). */
+    static Location above(Entity en) {
+        var bb = en.getBoundingBox();
+        return new Location(en.getWorld(), bb.getCenterX(), bb.getMaxY() + 0.5, bb.getCenterZ());
+    }
+
+    void discover(PData d, String id, Location at) {
         Defs.Secret sc = Defs.secret(id);
         if (sc == null || !d.secrets.add(id)) return;
+        showSecret(at, id);
         Defs.Poste po = Defs.poste(sc.poste());
         double jackpot = po == null ? 0 : econ.value(d.bought, d.rebirths, po) * getConfig().getDouble("secrets.jackpot-cycles", 100);
         double gain = Math.max(jackpot, rate(d) * 120);
@@ -1184,14 +1260,13 @@ public final class EemiStudio extends JavaPlugin implements Listener {
     void openSecrets(Player p) {
         PData d = data(p);
         U.Gui g = new U.Gui(27, "&8Dossiers secrets du studio");
-        Material[] icons = {Material.CANDLE, Material.ORANGE_DYE, Material.HONEY_BOTTLE, Material.PURPLE_BED, Material.COMPARATOR};
         int[] sl = {11, 12, 13, 14, 15};
         for (int k = 0; k < Defs.SECRETS.size() && k < sl.length; k++) {
             Defs.Secret sc = Defs.SECRETS.get(k);
             if (d.secrets.contains(sc.id())) {
-                g.set(sl[k], U.item(icons[k], "&d&l" + sc.name(), lore(List.of("&aTrouvé !"), U.wrap("&f", sc.line(), 34), List.of("", "&7+10 % de pixels pour toujours")), true), null);
+                g.set(sl[k], U.item(secretItem(sc.id()), "&d&l" + sc.name(), lore(List.of("&aTrouvé !"), U.wrap("&f", sc.line(), 34), List.of("", "&7+10 % de pixels pour toujours")), true), null);
             } else {
-                g.set(sl[k], U.item(Material.GRAY_DYE, "&5&l???", lore(List.of("&7Dossier classé secret", "&8Indice :"), U.wrap("&7", sc.hint(), 34)), false), null);
+                g.set(sl[k], U.item(packOn() ? Show.modelItem("dossier", -1) : new ItemStack(Material.GRAY_DYE), "&5&l???", lore(List.of("&7Dossier classé secret", "&8Indice :"), U.wrap("&7", sc.hint(), 34)), false), null);
             }
         }
         g.set(22, U.item(Material.ARROW, "&eRetour", List.of(), false), c -> openMain(p));
@@ -1436,7 +1511,7 @@ public final class EemiStudio extends JavaPlugin implements Listener {
             case "renard" -> {
                 if (st != null && st.foxOn()) {
                     en.getWorld().playSound(en.getLocation(), Sound.ENTITY_FOX_AMBIENT, 1f, 1.2f);
-                    discover(o, "renard");
+                    discover(o, "renard", above(en));
                 } else if (cooldown(p, 3000)) p.sendActionBar(U.c("&7L'acteur répète une scène de combat. Il a l'air d'attendre quelque chose…"));
             }
             case "chatgpt" -> {
@@ -1453,7 +1528,7 @@ public final class EemiStudio extends JavaPlugin implements Listener {
                     return true;
                 }
                 anassClicks.remove(p.getUniqueId());
-                discover(o, "chatgpt");
+                discover(o, "chatgpt", above(en));
             }
             case "flacon" -> {
                 if (!cooldown(p, 1500)) return true;
@@ -1463,7 +1538,7 @@ public final class EemiStudio extends JavaPlugin implements Listener {
                 if (n >= getConfig().getInt("secrets.flacon-max", 5)
                         || rnd.nextDouble() < getConfig().getDouble("secrets.flacon-chance", 0.15)) {
                     frigoOpens.remove(p.getUniqueId());
-                    discover(o, "flacon");
+                    discover(o, "flacon", above(en));
                 } else p.sendActionBar(U.c(switch (n) {
                     case 1 -> "&7Des yaourts, du jus d'orange, une pizza froide… rien d'intéressant.";
                     case 2 -> "&7Tu pousses les yaourts. Il y a quelque chose au fond…";
@@ -1472,11 +1547,11 @@ public final class EemiStudio extends JavaPlugin implements Listener {
                 }));
             }
             case "canape" -> {
-                if (o.rebirths >= 1) discover(o, "canape");
+                if (o.rebirths >= 1) discover(o, "canape", above(en));
                 else if (cooldown(p, 3000)) p.sendActionBar(U.c("&7Un canapé tout propre… pour l'instant. Reviens après la sortie de ton premier jeu."));
             }
             case "chandelle" -> {
-                if (st != null && st.candleLit()) discover(o, "chandelle");
+                if (st != null && st.candleLit()) discover(o, "chandelle", above(en));
                 else if (cooldown(p, 3000)) p.sendActionBar(U.c("&7Une chandelle éteinte. Elle attend peut-être un soir particulier."));
             }
             default -> {
@@ -1845,7 +1920,8 @@ public final class EemiStudio extends JavaPlugin implements Listener {
                     U.msg(s, "&c/studio admin secret <joueur> <chandelle|renard|flacon|canape|chatgpt>");
                     return true;
                 }
-                discover(t, a[3]);
+                Player tp = Bukkit.getPlayer(t.uuid);
+                discover(t, a[3], tp == null ? null : tp.getEyeLocation().add(tp.getLocation().getDirection().multiply(2)));
                 U.msg(s, "&aTrouvé pour " + t.name + ".");
             }
             default -> U.msg(s, "&7/studio admin secret <joueur> <id> | reload | info [joueur] | reset <joueur> | nom <joueur> <nom|reset> | give <joueur> <montant> | acheter <joueur> <n|tout> | build [maintenant]");

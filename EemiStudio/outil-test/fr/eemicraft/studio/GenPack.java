@@ -67,7 +67,8 @@ public final class GenPack {
                 els.add(String.format(Locale.ROOT, "    {\"from\": [%s, %s, %s], \"to\": [%s, %s, %s]%s, \"faces\": {%s}}",
                         num(e.x1()), num(e.y1()), num(e.z1()), num(e.x2()), num(e.y2()), num(e.z2()), rot, faces));
             }
-            m.append(String.join(",\n", els)).append("\n  ]\n}\n");
+            m.append(String.join(",\n", els)).append("\n  ]");
+            m.append(guiDisplay(en.getValue())).append("\n}\n");
             files.put("assets/studio/models/item/" + id + ".json", m.toString().getBytes("UTF-8"));
             String tints = Models.tinted(id) ? ", \"tints\": [{\"type\": \"minecraft:dye\", \"default\": -1}]" : "";
             files.put("assets/studio/items/" + id + ".json", ("{\n  \"model\": {\"type\": \"minecraft:model\", \"model\": \"studio:item/" + id + "\"" + tints + "}\n}\n").getBytes("UTF-8"));
@@ -136,5 +137,20 @@ public final class GenPack {
 
     static String num(double v) {
         return v == Math.rint(v) ? Long.toString((long) v) : String.format(Locale.ROOT, "%.2f", v);
+    }
+
+    /** Icône dans un menu : le modèle entier tient dans la case (vue de 3/4 comme un bloc), quelle que soit sa taille. */
+    static String guiDisplay(List<Models.El> els) {
+        double x1 = 99, y1 = 99, z1 = 99, x2 = -99, y2 = -99, z2 = -99;
+        for (Models.El e : els) {
+            x1 = Math.min(x1, e.x1()); y1 = Math.min(y1, e.y1()); z1 = Math.min(z1, e.z1());
+            x2 = Math.max(x2, e.x2()); y2 = Math.max(y2, e.y2()); z2 = Math.max(z2, e.z2());
+        }
+        double ext = Math.max(x2 - x1, Math.max(y2 - y1, z2 - z1));
+        double s = Math.min(1.0, 0.625 * 16 / Math.max(ext, 1) * (ext < 12 ? 1.3 : 1.0));
+        double cx = (x1 + x2) / 2 - 8, cy = (y1 + y2) / 2 - 8, cz = (z1 + z2) / 2 - 8;
+        // la vue gui tourne de 225° autour de y : recentrage approché en x/z (suffisant pour une icône)
+        return String.format(Locale.ROOT, ",\n  \"display\": {\"gui\": {\"rotation\": [30, 225, 0], \"translation\": [%s, %s, 0], \"scale\": [%s, %s, %s]}}",
+                num(-(cx - cz) * 0.707 * s), num(-cy * s), num(s), num(s), num(s));
     }
 }
