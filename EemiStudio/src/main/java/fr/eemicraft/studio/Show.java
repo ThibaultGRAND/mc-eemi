@@ -31,7 +31,12 @@ final class Show {
     /** Pas de mise à jour (ticks) : 10 = 0,5 s, interpolé par le client (voir CONCEPTION.md, budget réseau). */
     static final int STEP = 10;
 
-    private record Entry(Display e, Ride.Part part, Ride.Cube cube, boolean fixed) {
+    /**
+     * travel = pièce qui se déplace (paquets de code) : l'entité elle-même suit la pièce (téléportée, interpolée par
+     * le client), sinon le client ne la dessine que si la section du pivot est visible (elle clignotait quand on
+     * bougeait la caméra).
+     */
+    private record Entry(Display e, Ride.Part part, Ride.Cube cube, boolean fixed, Location base, boolean travel) {
     }
 
     final EemiStudio pl;
@@ -98,30 +103,35 @@ final class Show {
                 Location at = parcel < 0 ? new Location(pl.world, p.pu, p.py, p.pv)
                         : new Location(pl.world, pl.geo.wxd(parcel, p.pu, p.pv), p.py, pl.geo.wzd(parcel, p.pu, p.pv));
                 Ride.Pose pose = p.motion.at(t);
+                boolean travel = travels(p);
+                Location spawnAt = travel ? moved(at, pose) : at;
+                Ride.Pose tp = travel ? still(pose) : pose;
                 for (Ride.Cube c : p.cubes) {
                     if (!c.shown(pack)) continue;
                     if (c.model() != null) {
-                        ItemDisplay e = pl.spawn(at, ItemDisplay.class, d -> {
+                        ItemDisplay e = pl.spawn(spawnAt, ItemDisplay.class, d -> {
                             d.setItemStack(modelItem(c.model(), c.tint()));
                             d.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.NONE);
                             d.setViewRange(1.6f);
                             d.setBrightness(new Display.Brightness(c.glow() ? 15 : 13, 15));
                             d.setInterpolationDuration(0);
-                            d.setTransformation(transform(p, c, pose));
+                            if (travel) d.setTeleportDuration(STEP);
+                            d.setTransformation(transform(p, c, tp));
                         });
-                        if (e != null) entries.add(new Entry(e, p, c, isFixed(p)));
+                        if (e != null) entries.add(new Entry(e, p, c, isFixed(p), at, travel));
                         continue;
                     }
                     BlockData bd = pl.blockData(c.state());
                     if (bd == null) continue;
-                    BlockDisplay e = pl.spawn(at, BlockDisplay.class, d -> {
+                    BlockDisplay e = pl.spawn(spawnAt, BlockDisplay.class, d -> {
                         d.setBlock(bd);
                         d.setViewRange(1.6f);
                         d.setBrightness(new Display.Brightness(c.glow() ? 15 : 13, 15));
                         d.setInterpolationDuration(0);
-                        d.setTransformation(transform(p, c, pose));
+                        if (travel) d.setTeleportDuration(STEP);
+                        d.setTransformation(transform(p, c, tp));
                     });
-                    if (e != null) entries.add(new Entry(e, p, c, isFixed(p)));
+                    if (e != null) entries.add(new Entry(e, p, c, isFixed(p), at, travel));
                 }
             }
         }
@@ -142,10 +152,39 @@ final class Show {
                 last = en.part;
                 pose = en.part.motion.at(t);
             }
+            if (en.travel) {
+                en.e.teleport(moved(en.base, pose));
+                Ride.Pose sp = still(pose);
+                if (sp.angle() != 0 || sp.yaw() != 0) {
+                    en.e.setInterpolationDelay(0);
+                    en.e.setInterpolationDuration(STEP);
+                    en.e.setTransformation(transform(en.part, en.cube, sp));
+                }
+                continue;
+            }
             en.e.setInterpolationDelay(0);
             en.e.setInterpolationDuration(STEP);
             en.e.setTransformation(transform(en.part, en.cube, pose));
         }
+    }
+
+    /** La pièce se déplace (translation non nulle à un des instants testés). */
+    private static boolean travels(Ride.Part p) {
+        for (double t : new double[]{0, 1.7, 4.1, 7.3, 13.1, 29.9}) {
+            Ride.Pose q = p.motion.at(t);
+            if (q.dx() != 0 || q.dy() != 0 || q.dz() != 0) return true;
+        }
+        return false;
+    }
+
+    /** Pivot déplacé de la translation de la pose (parc nord : tourné de 180° autour de Y). */
+    private Location moved(Location base, Ride.Pose pose) {
+        double dx = north ? -pose.dx() : pose.dx(), dz = north ? -pose.dz() : pose.dz();
+        return base.clone().add(dx, pose.dy(), dz);
+    }
+
+    private static Ride.Pose still(Ride.Pose pose) {
+        return new Ride.Pose(pose.angle(), 0, 0, 0, pose.yaw());
     }
 
     /** Une pièce fixe rend toujours la pose nulle : inutile de la renvoyer. */
