@@ -189,7 +189,7 @@ public final class Defs {
                     "Le grill a ses heures de gloire : le midi.",
                     "La saucisse de veau de Dylan. La vraie, l'unique."),
             new Secret("sushi_mathilde", List.of("sushi"),
-                    "Il faut renaître pour rouler ce sushi-là.",
+                    "Après une renaissance, rachète la machine à sushis et reste dans ton resto : il finit toujours par sortir.",
                     "Roulé avec amour par Mathilde (avec une fraise, on ne juge pas)."),
             new Secret("ptit_wrap", List.of("salades"),
                     "Après 5 000 plats vendus, le bar à salades improvise.",

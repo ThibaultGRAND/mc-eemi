@@ -116,7 +116,7 @@ final class Active {
         boolean legend = false;
         for (Defs.Secret sc : Defs.SECRETS) {
             if (!sc.droppers().contains(dr.purchase()) || !pl.secretEnabled(d, sc.dish())) continue;
-            if (pl.rnd.nextDouble() < pl.legendaryChance) {
+            if (pl.rnd.nextDouble() < pl.legendaryChance || pl.guaranteed(d, sc.dish())) {
                 dish = sc.dish();
                 value *= pl.econ.legendMult;
                 legend = true;

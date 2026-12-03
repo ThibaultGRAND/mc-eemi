@@ -30,6 +30,8 @@ final class PData {
     final List<Integer> milestones = new ArrayList<>();
     boolean magic, bkButton;
     long sold, lastSeen, presence, rebirthAt;
+    /** Plateaux de sushis sortis sans le sushi de Mathilde (garantie, remis a zero a la decouverte). */
+    int sushiTries;
     boolean broken, dirty;
 
     PData(UUID uuid) {
@@ -74,6 +76,7 @@ final class PData {
         d.lastSeen = y.getLong("last-seen");
         d.presence = y.getLong("presence");
         d.rebirthAt = y.getLong("rebirth-at");
+        d.sushiTries = Math.max(0, y.getInt("sushi-tries"));
         // achats inconnus (version future/ancienne) ignores
         d.bought.retainAll(Defs.INDEX.keySet());
         return d;
@@ -100,6 +103,7 @@ final class PData {
         y.set("last-seen", lastSeen);
         y.set("presence", presence);
         y.set("rebirth-at", rebirthAt);
+        if (sushiTries > 0) y.set("sushi-tries", sushiTries);
         File f = file(dir, uuid);
         File tmp = new File(f.getPath() + ".tmp");
         try {

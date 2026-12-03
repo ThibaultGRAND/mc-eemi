@@ -703,9 +703,23 @@ public final class EemiResto extends JavaPlugin implements Listener {
         };
     }
 
+    /**
+     * Garantie du sushi de Mathilde : tant qu'il n'est pas decouvert, chaque plateau de sushis sorti
+     * (conditions remplies) est compte ; au secrets.sushi-max-ieme, il sort a coup sur.
+     */
+    boolean guaranteed(PData d, String dish) {
+        if (!dish.equals("sushi_mathilde") || d.secrets.contains(dish)) return false;
+        int max = getConfig().getInt("secrets.sushi-max", 150);
+        if (max <= 0) return false;
+        d.sushiTries++;
+        d.dirty = true;
+        return d.sushiTries >= max;
+    }
+
     /** Premiere decouverte d'un plat secret : annonce serveur, cadeau EemiCore. */
     void discover(PData d, String dish) {
         if (!d.secrets.add(dish)) return;
+        if (dish.equals("sushi_mathilde")) d.sushiTries = 0;
         d.dirty = true;
         Defs.Dish ds = Defs.DISHES.get(dish);
         String name = ds == null ? dish : ds.name();

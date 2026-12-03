@@ -47,6 +47,8 @@ secrets:
   dylan-hours: [12, 14]
   # Le p'tit wrap : apres ce nombre de plats vendus (a vie).
   wrap-sold: 5000
+  # Sushi de Mathilde garanti au N-ieme plateau de sushis (apres renaissance, machine rachetee, joueur dans le resto). 0 = hasard seul.
+  sushi-max: 150
   # Prix du bouton secret de la cuisine (BK d'Esteban).
   bk-price: 5000
 
