@@ -828,7 +828,8 @@ public final class EemiFete extends JavaPlugin implements Listener {
         if (p != null) {
             p.showTitle(U.title("&6&lLÉGENDAIRE !", "&d" + sc.name()));
             p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
-            U.msg(p, "&d" + sc.line() + " &a+" + U.eur(gain) + " &7au guichet.");
+            U.msg(p, "&d" + sc.line());
+            U.msg(p, "&a+" + U.eur(gain) + " &7au guichet.");
         }
         if (!first) return;
         for (Player o : Bukkit.getOnlinePlayers()) U.msg(o, "&f" + d.name + " &7a trouvé un objet perdu de la fête : &d&l" + sc.name() + " &7!");
@@ -1229,6 +1230,14 @@ public final class EemiFete extends JavaPlugin implements Listener {
         if (!p.performCommand(getConfig().getString("lobby-command", "lobby"))) p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
     }
 
+    /** Passe à l'autre tycoon (resto) : retour au lobby (on ne rejoint un tycoon que depuis le lobby), puis {@code eemi join} (groupe, maintenance, bêta). */
+    void switchTycoon(Player p) {
+        goLobby(p);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (p.isOnline() && !inWorld(p)) p.performCommand("eemi join " + getConfig().getString("switch-to", "resto"));
+        }, 20L);
+    }
+
     boolean canJoinFrom(Player p) {
         if (inWorld(p) || p.hasPermission("eemifete.admin")) return true;
         List<String> from = getConfig().getStringList("join-from");
@@ -1289,6 +1298,7 @@ public final class EemiFete extends JavaPlugin implements Listener {
         g.set(12, U.item(Material.BOOK, "&d&lObjets perdus de la fête", List.of("&75 objets cachés dans la fête", "&7+10 % de tickets pour chacun trouvé"), false), c -> openSecrets(p));
         g.set(13, U.item(Material.SPYGLASS, "&bVisiter un parc", List.of("&7Va voir ce que font les autres"), false), c -> openVisit(p));
         g.set(15, U.item(Material.GOLD_INGOT, "&6Classement", List.of("&7Les parcs qui ont vendu le plus de tickets"), false), c -> openTop(p));
+        g.set(14, U.item(Material.CAKE, "&6Changer de tycoon", List.of("&7Aller au &6Tycoon resto", "&7sans repasser par le lobby"), false), c -> switchTycoon(p));
         g.set(16, U.item(Material.RED_BED, "&cRetour au lobby", List.of(), false), c -> goLobby(p));
         p.openInventory(g.inv);
     }
@@ -1301,13 +1311,20 @@ public final class EemiFete extends JavaPlugin implements Listener {
         for (int k = 0; k < Defs.SECRETS.size(); k++) {
             Defs.Secret sc = Defs.SECRETS.get(k);
             if (d.secrets.contains(sc.id())) {
-                g.set(sl[k], U.item(icons[k], "&d&l" + sc.name(), List.of("&aTrouvé !", "&f" + sc.line(), "", "&7+10 % de tickets pour toujours"), true), null);
+                g.set(sl[k], U.item(icons[k], "&d&l" + sc.name(), lore(List.of("&aTrouvé !"), U.wrap("&f", sc.line(), 34), List.of("", "&7+10 % de tickets pour toujours")), true), null);
             } else {
-                g.set(sl[k], U.item(Material.GRAY_DYE, "&5&l???", List.of("&7Objet perdu", "&8Indice : &7" + sc.hint()), false), null);
+                g.set(sl[k], U.item(Material.GRAY_DYE, "&5&l???", lore(List.of("&7Objet perdu", "&8Indice :"), U.wrap("&7", sc.hint(), 34)), false), null);
             }
         }
         g.set(22, U.item(Material.ARROW, "&eRetour", List.of(), false), c -> openMain(p));
         p.openInventory(g.inv);
+    }
+
+    @SafeVarargs
+    static List<String> lore(List<String>... parts) {
+        List<String> l = new ArrayList<>();
+        for (List<String> part : parts) l.addAll(part);
+        return l;
     }
 
     void openVisit(Player p) {
@@ -1517,7 +1534,10 @@ public final class EemiFete extends JavaPlugin implements Listener {
                 d.nutella = true;
                 d.dirty = true;
                 p.playSound(p.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1f, 0.8f);
-                U.msg(p, "&dTu ramasses un pot de Nutella… &7« Julian » est écrit au feutre sur le couvercle. Il en reste un peu sur le bord… on ne posera pas de questions. Tes crêpes vont en profiter.");
+                U.msg(p, "&dTu ramasses un pot de Nutella…");
+                U.msg(p, "&7« Julian » est écrit au feutre sur le couvercle.");
+                U.msg(p, "&7Il en reste un peu sur le bord… on ne posera pas de questions.");
+                U.msg(p, "&7Tes crêpes vont en profiter.");
             } else if (cooldown(p, 4000)) U.msg(p, "&7Le pot est vide. Julian a encore mis les doigts dedans.");
             return true;
         }

@@ -181,7 +181,8 @@ final class Active {
                 Defs.Secret sc = Defs.secret(p.dish);
                 Player o = pl.getServer().getPlayer(d.uuid);
                 if (o != null && sc != null) {
-                    U.msg(o, "&d&l" + Defs.DISHES.get(p.dish).name() + " &7vendu " + "&6" + U.eur(p.value) + " &7! &f" + sc.line());
+                    U.msg(o, "&d&l" + Defs.DISHES.get(p.dish).name() + " &7vendu " + "&6" + U.eur(p.value) + " &7!");
+                    U.msg(o, "&f" + sc.line());
                     o.playSound(o.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.6f, 1.2f);
                 }
             } else if (soundTick % 6 == 0) {

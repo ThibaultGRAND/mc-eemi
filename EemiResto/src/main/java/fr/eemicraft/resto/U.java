@@ -65,6 +65,22 @@ final class U {
         return fmt(n) + " €";
     }
 
+    /** Coupe un long texte en lignes de {@code width} caractères au plus (lore d'objet), chaque ligne préfixée par {@code color}. */
+    static List<String> wrap(String color, String text, int width) {
+        List<String> out = new ArrayList<>();
+        StringBuilder line = new StringBuilder();
+        for (String w : text.split(" ")) {
+            if (line.length() > 0 && line.length() + 1 + w.length() > width) {
+                out.add(color + line);
+                line.setLength(0);
+            }
+            if (line.length() > 0) line.append(' ');
+            line.append(w);
+        }
+        if (line.length() > 0) out.add(color + line);
+        return out;
+    }
+
     static ItemStack item(Material m, String name, List<String> lore, boolean glint) {
         ItemStack it = new ItemStack(m);
         ItemMeta meta = it.getItemMeta();

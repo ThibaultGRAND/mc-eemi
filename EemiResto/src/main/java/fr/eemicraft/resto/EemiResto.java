@@ -927,6 +927,14 @@ public final class EemiResto extends JavaPlugin implements Listener {
         if (!p.performCommand(getConfig().getString("lobby-command", "lobby"))) p.teleport(Bukkit.getWorlds().get(0).getSpawnLocation());
     }
 
+    /** Passe à l'autre tycoon (fete) : retour au lobby (on ne rejoint un tycoon que depuis le lobby), puis {@code eemi join} (groupe, maintenance, bêta). */
+    void switchTycoon(Player p) {
+        goLobby(p);
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (p.isOnline() && !inWorld(p)) p.performCommand("eemi join " + getConfig().getString("switch-to", "fete"));
+        }, 20L);
+    }
+
     boolean canJoinFrom(Player p) {
         if (inWorld(p) || p.hasPermission("eemiresto.admin")) return true;
         List<String> from = getConfig().getStringList("join-from");
@@ -987,6 +995,7 @@ public final class EemiResto extends JavaPlugin implements Listener {
         g.set(13, U.item(Material.BOOK, "&d&lCollection de plats", List.of("&7Les plats et les 5 plats secrets"), false), c -> openCollection(p));
         g.set(14, U.item(Material.SPYGLASS, "&bVisiter un restaurant", List.of("&7Va voir ce que font les autres"), false), c -> openVisit(p));
         g.set(15, U.item(Material.GOLD_INGOT, "&6Classement", List.of("&7Les plus gros chiffres d'affaires"), false), c -> openTop(p));
+        g.set(12, U.item(Material.FIREWORK_ROCKET, "&dChanger de tycoon", List.of("&7Aller au &dTycoon fête foraine", "&7sans repasser par le lobby"), false), c -> switchTycoon(p));
         g.set(16, U.item(Material.RED_BED, "&cRetour au lobby", List.of(), false), c -> goLobby(p));
         p.openInventory(g.inv);
     }
@@ -1009,13 +1018,20 @@ public final class EemiResto extends JavaPlugin implements Listener {
         for (int k = 0; k < Defs.SECRETS.size(); k++) {
             Defs.Secret sc = Defs.SECRETS.get(k);
             if (d.secrets.contains(sc.dish())) {
-                g.set(slots[k], U.dish(sc.dish(), textures, List.of("&6Plat légendaire", "&f" + sc.line())), null);
+                g.set(slots[k], U.dish(sc.dish(), textures, lore(List.of("&6Plat légendaire"), U.wrap("&f", sc.line(), 34))), null);
             } else {
-                g.set(slots[k], U.item(Material.BLACK_DYE, "&5&l???", List.of("&7Plat secret", "&8Indice : &7" + sc.hint()), false), null);
+                g.set(slots[k], U.item(Material.BLACK_DYE, "&5&l???", lore(List.of("&7Plat secret", "&8Indice :"), U.wrap("&7", sc.hint(), 34)), false), null);
             }
         }
         g.set(31, U.item(Material.ARROW, "&eRetour", List.of(), false), c -> openMain(p));
         p.openInventory(g.inv);
+    }
+
+    @SafeVarargs
+    static List<String> lore(List<String>... parts) {
+        List<String> l = new ArrayList<>();
+        for (List<String> part : parts) l.addAll(part);
+        return l;
     }
 
     void openVisit(Player p) {
