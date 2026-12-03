@@ -230,7 +230,7 @@ Réglages : section `secrets` du config (`flacon-chance`, `renard-chance`, `rena
 
 ## Étapes
 1. **Conception, économie et maquette** : faite le 03/12, validée par Esteban (« Oui, lance l'étape 2 »).
-2. **Jeu** : fait le 03/12. EemiStudio 0.1.0 compilé (`a_deposer/EemiStudio-0.1.0.jar`) et StudioPack (`a_deposer/StudioPack.zip`, SHA-1 `3522e88d1182c703329cf1bfbb63bce3edfb4b77`, 0 erreur au vérificateur). Contrôle `essais.sh show` : 168 432 coins, écart max 0 (avec et sans pack, côtés nord et sud).
+2. **Jeu** : fait le 03/12. EemiStudio 0.1.1 compilé (`a_deposer/EemiStudio-0.1.1.jar`) et StudioPack (`a_deposer/StudioPack.zip`, SHA-1 `3522e88d1182c703329cf1bfbb63bce3edfb4b77`, 0 erreur au vérificateur). Contrôle `essais.sh show` : 168 432 coins, écart max 0 (avec et sans pack, côtés nord et sud).
 3. **Installation en bêta**, tests à quelques joueurs, puis ouverture à tous.
 
 ## Compilation sans Maven

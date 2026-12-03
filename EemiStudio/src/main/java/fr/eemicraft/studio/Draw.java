@@ -225,6 +225,11 @@ public final class Draw {
                 "build", "son", "packaging", "terrasse", "mocap", "stream", "rendu", "marketing", "enseigne", "aaa", "cinematiques", "lancement"}) {
             if (b.contains(id)) piece(s, id, b);
         }
+        // dalle d'or de la borne reposée APRÈS tous les achats (dans le resto, un sol acheté ensuite la recouvrait)
+        if (b.contains("entree")) {
+            s.set(Defs.COLLECTOR[0], F, Defs.COLLECTOR[1], "minecraft:gold_block");
+            s.set(Defs.COLLECTOR[0], F + 1, Defs.COLLECTOR[1], AIR);
+        }
         // boutons d'achat (tapis), comme la fête
         for (int i = 0; i < st.slots.size() && i < Defs.SLOTS.length; i++) {
             int[] p = Defs.SLOTS[i];

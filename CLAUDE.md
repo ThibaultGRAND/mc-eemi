@@ -1438,7 +1438,7 @@ Communs : choix de Thibault (29/10) d'après les TNT Games d'Hypixel, modèle Pi
 ## Tycoon Studio de jeux vidéo (EemiStudio)
 
 **État**
-- **EemiStudio 0.1.0 compilé le 03/12, PAS installé** (demande d'Esteban : 3e Tycoon). Jar `a_deposer/EemiStudio-0.1.0.jar` + pack `a_deposer/StudioPack.zip` (SHA-1 `3522e88d1182c703329cf1bfbb63bce3edfb4b77`, 0 erreur à `verifier_pack.py`). Conception, économie, objets cachés, aperçus : `EemiStudio/CONCEPTION.md`. Rien vu en jeu.
+- **EemiStudio 0.1.1 compilé le 03/12, PAS installé** (demande d'Esteban : 3e Tycoon ; 0.1.1 = dalle d'or de la borne reposée après tous les achats, piège vu dans le resto). Jar `a_deposer/EemiStudio-0.1.1.jar` + pack `a_deposer/StudioPack.zip` (SHA-1 `3522e88d1182c703329cf1bfbb63bce3edfb4b77`, 0 erreur à `verifier_pack.py`). Conception, économie, objets cachés, aperçus : `EemiStudio/CONCEPTION.md`. Rien vu en jeu.
 - À faire pour l'installer (Esteban dépose par le panel) : jar dans `/plugins` ; `StudioPack.zip` à la racine `/` puis `publish_server_file_to_webhosting` vers `/httpdocs/pack/StudioPack.zip`, SHA-1 vérifié en le retéléchargeant, puis `pack.enabled: true` + `pack.sha1` dans `/plugins/EemiStudio/config.yml` (créé au 1er démarrage) et `/studio admin reload` ; EemiCore `games.studio` (« &bTycoon studio », COMMAND_BLOCK, join `studio`, join-aliases `gamedev`, spectate vide, worlds `[studio]`, min 1, max 20) + `eemi reload` + `droits reload` ; boussole `DeluxeHub/menus/tycoon.yml` case libre (`[COMMAND] eemi join studio`, « NOUVEAU » daté) + `deluxehub reload` ; monde `studio` dans AuraSkills `disabled_worlds`, mondes désactivés de DeluxeHub, disable-condition TAB ; EemiAdmin `blocked-commands` `studio`, `gamedev` ; bêta d'abord : `/droits jeu studio beta`.
 
 **Fonctionnement**
