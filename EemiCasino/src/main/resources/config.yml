@@ -22,6 +22,12 @@ cashier:
   daily-base: 200
   daily-per-day: 100
   daily-max-streak: 7
+  # Echange de l'argent du SkyBlock (S-Economy, via Vault) en jetons, sens unique, plafond de jetons par jour
+  skyblock-change:
+    enabled: true
+    rate: 5
+    daily-max-chips: 50000
+    amounts: [500, 2000]
 
 # Mises proposees (jetons)
 bets: [10, 50, 100, 500, 1000, 5000, 10000]

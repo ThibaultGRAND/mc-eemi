@@ -18,6 +18,9 @@ final class PData {
     int jackpots;
     String dailyDate = "";
     int streak;
+    /** Echange de l'argent du SkyBlock : jour et jetons deja recus ce jour-la (plafond quotidien). */
+    String changeDate = "";
+    long changeChips;
     boolean welcomed;
     final Set<String> owned = new HashSet<>();
     final Map<String, Long> bets = new HashMap<>();
@@ -40,6 +43,8 @@ final class PData {
         d.jackpots = s.getInt("jackpots");
         d.dailyDate = s.getString("daily.date", "");
         d.streak = s.getInt("daily.streak");
+        d.changeDate = s.getString("change.date", "");
+        d.changeChips = s.getLong("change.chips");
         d.welcomed = s.getBoolean("welcomed");
         d.owned.addAll(s.getStringList("owned"));
         ConfigurationSection b = s.getConfigurationSection("bets");
@@ -60,6 +65,8 @@ final class PData {
         s.set("jackpots", jackpots);
         s.set("daily.date", dailyDate);
         s.set("daily.streak", streak);
+        s.set("change.date", changeDate);
+        s.set("change.chips", changeChips);
         s.set("welcomed", welcomed);
         s.set("owned", new java.util.ArrayList<>(owned));
         for (Map.Entry<String, Long> e : bets.entrySet()) {

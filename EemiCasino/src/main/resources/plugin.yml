@@ -2,7 +2,7 @@ name: EemiCasino
 version: ${project.version}
 main: fr.eemicraft.casino.EemiCasino
 api-version: '1.21'
-softdepend: [PlaceholderAPI, EemiCore]
+softdepend: [PlaceholderAPI, EemiCore, Vault]
 description: Casino d'EEMICRAFT - machines a sous, blackjack, roulette, video poker, Texas Hold'em, jetons, jackpot
 
 commands:

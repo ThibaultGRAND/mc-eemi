@@ -648,6 +648,8 @@ public final class EemiCasino extends JavaPlugin implements Listener {
 
     // =========================================================== comptes et jetons
 
+    final Change change = new Change();
+
     PData data(Player p) {
         PData d = players.computeIfAbsent(p.getUniqueId(), PData::new);
         if (!p.getName().equals(d.name)) {
@@ -923,7 +925,7 @@ public final class EemiCasino extends JavaPlugin implements Listener {
         PData d = data(p);
         long coins = coins(p);
         g.set(4, U.item(Material.SUNFLOWER, "&6Tes jetons : &e" + U.fmt(d.chips), List.of(coins >= 0 ? "&7Tes pieces : &6" + U.fmt(coins) : "&cPieces illisibles (EemiCore ?)",
-                "", "&7Les jetons s'achetent avec des pieces", "&7et ne se reconvertissent pas."), false), null);
+                "", "&7Les jetons s'achètent avec des pièces", "&7ou l'argent du SkyBlock,", "&7et ne se reconvertissent pas."), false), null);
         List<Map<?, ?>> packs = getConfig().getMapList("cashier.packs");
         int[] pslots = {11, 12, 13, 14, 15};
         Material[] mats = {Material.IRON_NUGGET, Material.GOLD_NUGGET, Material.GOLD_INGOT, Material.GOLD_BLOCK, Material.EMERALD_BLOCK};
@@ -958,8 +960,111 @@ public final class EemiCasino extends JavaPlugin implements Listener {
             lore.add("&aClic pour recuperer");
         }
         g.set(22, U.item(taken ? Material.MINECART : Material.CHEST_MINECART, taken ? "&7Bonus du jour" : "&a&lBONUS DU JOUR", lore, !taken), taken ? null : t -> claimDaily(p));
+        if (getConfig().getBoolean("cashier.skyblock-change.enabled", true)) {
+            g.set(24, changeButton(p, d), t -> openChange(p));
+        }
         g.set(31, U.item(Material.ARROW, "&eMenu du casino", List.of(), false), t -> openMain(p));
         p.openInventory(g.inv);
+    }
+
+    // ----------------------------------------------------------- echange de l'argent du SkyBlock
+
+    private long changeRate() {
+        return Math.max(1, cfgLong("cashier.skyblock-change.rate", 5));
+    }
+
+    /** Jetons encore echangeables aujourd'hui (remet le compteur a zero au changement de jour). */
+    private long changeLeft(PData d) {
+        String today = LocalDate.now().toString();
+        if (!today.equals(d.changeDate)) {
+            d.changeDate = today;
+            d.changeChips = 0;
+        }
+        return Math.max(0, cfgLong("cashier.skyblock-change.daily-max-chips", 50000) - d.changeChips);
+    }
+
+    private org.bukkit.inventory.ItemStack changeButton(Player p, PData d) {
+        double bal = change.balance(p);
+        long left = changeLeft(d);
+        List<String> lore = new ArrayList<>();
+        lore.add("&7Échange l'argent du SkyBlock / OneBlock");
+        lore.add("&7contre des jetons : &f1 ⛃ = " + changeRate() + " jetons");
+        lore.add("");
+        lore.add(bal >= 0 ? "&7Ton portefeuille : &6" + U.fmt((long) Math.floor(bal)) + " ⛃" : "&cPortefeuille illisible (économie absente)");
+        lore.add("&7Encore échangeable aujourd'hui : &e" + U.fmt(left) + " jetons");
+        lore.add("");
+        lore.add("&aClic pour ouvrir le bureau de change");
+        return U.item(Material.EMERALD, "&a&lBureau de change", lore, false);
+    }
+
+    void openChange(Player p) {
+        Gui g = new Gui("change", 36, "&8Bureau de change");
+        g.fill(Material.BLACK_STAINED_GLASS_PANE);
+        PData d = data(p);
+        double bal = change.balance(p);
+        long wallet = bal < 0 ? 0 : (long) Math.floor(bal);
+        long left = changeLeft(d);
+        long rate = changeRate();
+        g.set(4, U.item(Material.SUNFLOWER, "&6Tes jetons : &e" + U.fmt(d.chips), List.of(
+                bal >= 0 ? "&7Portefeuille SkyBlock : &6" + U.fmt(wallet) + " ⛃" : "&cPortefeuille illisible (économie absente)",
+                "&7Taux : &f1 ⛃ = " + rate + " jetons",
+                "&7Encore échangeable aujourd'hui : &e" + U.fmt(left) + " jetons",
+                "", "&7Sens unique : les jetons ne redeviennent", "&7jamais de l'argent du SkyBlock."), false), null);
+        List<Long> amounts = getConfig().getLongList("cashier.skyblock-change.amounts");
+        if (amounts.isEmpty()) {
+            amounts = List.of(500L, 2000L);
+        }
+        int[] slots = {11, 13};
+        Material[] mats = {Material.EMERALD, Material.EMERALD_BLOCK};
+        for (int k = 0; k < amounts.size() && k < slots.length; k++) {
+            long coins = amounts.get(k);
+            if (coins <= 0) {
+                continue;
+            }
+            boolean ok = bal >= coins && left >= coins * rate;
+            g.set(slots[k], U.item(mats[k], "&a&l" + U.fmt(coins) + " ⛃ &7→ &e&l" + U.fmt(coins * rate) + " jetons", List.of(
+                    "", ok ? "&aClic pour échanger" : bal < coins ? "&cPas assez d'argent au SkyBlock" : "&cPlafond du jour atteint"), false),
+                    ok ? t -> exchangeSkyblock(p, coins) : null);
+        }
+        long max = Math.min(wallet, left / rate);
+        g.set(15, U.item(Material.BEACON, "&6&lTout échanger", List.of(
+                "&7" + U.fmt(max) + " ⛃ &7→ &e" + U.fmt(max * rate) + " jetons",
+                "&8(dans la limite du plafond du jour)", "", max > 0 ? "&aClic pour échanger" : "&cRien à échanger"), max > 0),
+                max > 0 ? t -> exchangeSkyblock(p, max) : null);
+        g.set(31, U.item(Material.ARROW, "&eRetour à la caisse", List.of(), false), t -> openCashier(p));
+        p.openInventory(g.inv);
+    }
+
+    private void exchangeSkyblock(Player p, long want) {
+        if (!getConfig().getBoolean("cashier.skyblock-change.enabled", true)) {
+            return;
+        }
+        PData d = data(p);
+        long rate = changeRate();
+        long left = changeLeft(d);
+        double bal = change.balance(p);
+        if (bal < 0) {
+            U.msg(p, "&cL'argent du SkyBlock est illisible pour l'instant.");
+            return;
+        }
+        long coins = Math.min(want, Math.min((long) Math.floor(bal), left / rate));
+        if (coins <= 0) {
+            U.msg(p, left < rate ? "&cPlafond du jour atteint. Reviens demain !" : "&cPas assez d'argent au SkyBlock.");
+            return;
+        }
+        if (!change.withdraw(p, coins)) {
+            U.msg(p, "&cL'échange n'a pas pu être fait (argent non débité).");
+            getLogger().warning("Echange SkyBlock refuse pour " + p.getName() + " : " + coins + " (solde " + bal + ")");
+            return;
+        }
+        long chips = coins * rate;
+        d.changeChips += chips;
+        deposit(p.getUniqueId(), chips);
+        getLogger().info(p.getName() + " echange " + coins + " (SkyBlock) contre " + chips + " jetons.");
+        U.msg(p, "&a+" + U.fmt(chips) + " jetons &7(-" + U.fmt(coins) + " ⛃ du SkyBlock). Bonne chance !");
+        p.playSound(p.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 0.8f, 1.2f);
+        dealerSwing(DEALER_CASHIER, p);
+        openChange(p);
     }
 
     private void buyPack(Player p, long cost, long chips) {
